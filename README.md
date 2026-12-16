@@ -642,24 +642,30 @@ stateDiagram-v2
 
 ---
 
-## Security Notes
+## Security
 
-Implemented:
-- Passwords hashed with bcrypt (12 rounds); hashes never returned by APIs.
-- JWT verification with expiry checks; user is reloaded on each request and deactivated accounts are rejected.
-- Role-based authorization on every sensitive route.
-- Ownership checks for instructor resources (courses, revisions, uploaded curriculum, lesson access).
-- Upload content validation via magic-byte detection and size limits; filenames replaced with UUIDs.
-- Prisma parameterized queries prevent SQL injection.
-- BigInt-safe serialization for file sizes in API responses.
+### Implemented Controls
 
-Hardening suggestions for production:
-- Restrict CORS to the deployed frontend origin instead of `cors()` with `*`.
-- Serve the frontend over a proper web server and consider storing JWTs in `HttpOnly` cookies rather than `localStorage` (XSS token theft risk).
-- Add rate limiting on auth endpoints, security headers (`helmet`), and HTTPS-only configuration.
-- Serve uploaded files from object storage/CDN with signed URLs; validate `UPLOADS_BASE_URL` per environment.
-- Add refresh-token rotation / shorter access-token TTLs.
-- Add automated tests and CI (lint + integration tests against a test database).
+- Passwords are hashed with bcrypt (12 rounds) and never returned by the API.
+- JWTs are verified with expiry checks; the user is reloaded from the database on each request so deactivated or deleted accounts are rejected immediately.
+- Role-based authorization (`ADMIN`, `INSTRUCTOR`, `STUDENT`) is enforced on every sensitive route.
+- Instructors can only access and modify resources they own (courses, revisions, curriculum, lesson content).
+- Uploads are validated by content (magic bytes) and size limits; stored filenames are replaced with UUIDs.
+- Database access goes through Prisma's parameterized queries.
+- File sizes (Prisma `BigInt`) are serialized safely in API responses.
+
+### Production Hardening Roadmap
+
+The current configuration is tailored for local development and coursework. Before a production deployment, the following are recommended:
+
+- Restrict CORS to the deployed frontend origin instead of allowing `*`.
+- Move JWTs out of `localStorage` (e.g. `HttpOnly`, `Secure` cookies with CSRF protection) to reduce XSS impact.
+- Add rate limiting on authentication endpoints, security headers (`helmet`), and enforce HTTPS.
+- Store uploaded media in object storage/CDN with signed URLs rather than local disk.
+- Introduce refresh-token rotation and shorter access-token TTLs.
+- Add automated tests and CI (linting + integration tests against a test database).
+
+If you discover a security issue, please report it privately to the maintainer rather than opening a public issue.
 
 ---
 
