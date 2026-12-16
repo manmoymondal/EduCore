@@ -20,7 +20,6 @@ Students can browse and enroll in published courses, watch video lessons, downlo
   - [Environment Variables](#environment-variables)
   - [Backend Setup](#backend-setup)
   - [Frontend Setup](#frontend-setup)
-  - [Test Accounts](#test-accounts)
 - [API Reference](#api-reference)
   - [Conventions](#conventions)
   - [Endpoints](#endpoints)
@@ -373,11 +372,10 @@ JWT_SECRET="your-long-random-secret"
 PORT=5000
 
 # Used by prisma/seed.js to create the first admin account
-ADMIN_EMAIL=admin@elearning.com
-ADMIN_PASSWORD=Admin@123456
+ADMIN_EMAIL=your-admin@example.com
+ADMIN_PASSWORD=choose-a-strong-password
 ```
 
-> `.env`, `node_modules/`, and `uploads/` are gitignored — never commit real secrets.
 
 ### Backend Setup
 
@@ -438,15 +436,15 @@ export const CONFIG = {
 };
 ```
 
-### Test Accounts
+### Accounts & Roles
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@elearning.com` | `Admin@123456` |
-| Instructor (example) | `john@elearning.com` | `Instructor@123` |
-| Student (example) | `student@example.com` | `NewStudent@123` |
+No credentials are stored in this repository — use the values from your own `Backend/.env` and local database.
 
-> Admin is created by `prisma/seed.js`. The instructor/student rows above exist only if seeded/registered in your database. Students can self-register at `register.html`; only admins can create instructor accounts.
+- **Admin:** created by running `node prisma/seed.js` using the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `Backend/.env` (change the example placeholders above before seeding).
+- **Student:** self-register at `http://localhost:8080/register.html`.
+- **Instructor:** created by an authenticated admin via `POST /api/v1/users/instructors` (or the Admin → Add Instructor action in the dashboard).
+
+Users belong to whichever database `DATABASE_URL` points to, so accounts created in one environment (e.g. a shared hosted database) will not exist in a fresh local database.
 
 ---
 
