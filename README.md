@@ -359,14 +359,22 @@ E-Learning Platform/
 
 ### Environment Variables
 
-Create `Backend/.env`:
+Copy the committed example file and fill in your own values:
+
+```bash
+cd Backend
+cp .env.example .env
+```
+
+`Backend/.env` (never commit this file):
 
 ```env
 # Database connection string (PostgreSQL)
 DATABASE_URL="postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require"
 
 # Secret used to sign JWT access tokens
-JWT_SECRET="your-long-random-secret"
+# Generate one with: openssl rand -hex 32
+JWT_SECRET="replace-with-a-long-random-secret"
 
 # Optional: API port (defaults to 5000)
 PORT=5000
