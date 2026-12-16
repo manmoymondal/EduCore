@@ -1,5 +1,5 @@
 /**
- * E-Learning Platform - Login Page Controller
+ * EduCore - Login Page Controller
  */
 import { api } from './api.js';
 import { auth } from './auth.js';

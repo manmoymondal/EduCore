@@ -1,9 +1,9 @@
 openapi: 3.0.3
 
 info:
-  title: E-Learning Platform API
+  title: EduCore API
   description: |
-    REST API for an E-Learning Platform.
+    REST API for EduCore, a learning management platform.
 
     Roles:
     - ADMIN: Manages users, instructors, categories, courses and platform activity.

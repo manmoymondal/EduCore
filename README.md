@@ -1,4 +1,4 @@
-# E-Learning Platform
+# EduCore
 
 A full-stack E-Learning platform  with three roles — **Student**, **Instructor**, and **Admin** — built with an Express/Prisma REST API and a lightweight vanilla JavaScript frontend.
 
@@ -293,7 +293,7 @@ erDiagram
 ## Project Structure
 
 ```text
-E-Learning Platform/
+EduCore/
 ├── .gitignore
 ├── README.md
 ├── Backend/

@@ -1,5 +1,5 @@
 /**
- * E-Learning Platform - Centralized API Service
+ * EduCore - Centralized API Service
  * Encapsulates all backend REST endpoints matching OpenAPI specification.
  */
 import { CONFIG } from './config.js';

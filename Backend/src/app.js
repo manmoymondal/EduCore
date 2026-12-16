@@ -72,7 +72,7 @@ app.use(
 app.get("/api/v1/health", (req, res) => {
     res.status(200).json({
         success: true,
-        message: "E-Learning Platform API is running"
+        message: "EduCore API is running"
     });
 });
 

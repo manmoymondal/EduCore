@@ -1,5 +1,5 @@
 /**
- * E-Learning Platform - Utility Functions
+ * EduCore - Utility Functions
  */
 
 /**

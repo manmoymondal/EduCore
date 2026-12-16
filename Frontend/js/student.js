@@ -1,5 +1,5 @@
 /**
- * E-Learning Platform - Student Portal Controller
+ * EduCore - Student Portal Controller
  * Full-featured controller driving the Student Dashboard, Catalog, Learning Player & Profile
  */
 import { api } from './api.js';

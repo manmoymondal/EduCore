@@ -1,5 +1,5 @@
 /**
- * E-Learning Platform - Authentication Helpers & Route Guards
+ * EduCore - Authentication Helpers & Route Guards
  */
 import { CONFIG } from './config.js';
 
