@@ -25,7 +25,7 @@ Students can browse and enroll in published courses, watch video lessons, downlo
   - [Endpoints](#endpoints)
 - [Core Workflows](#core-workflows)
 - [Frontend Architecture](#frontend-architecture)
-- [Security Notes](#security-notes)
+- [Security](#security)
 - [Troubleshooting](#troubleshooting)
 - [License](#license)
 
