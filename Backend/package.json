@@ -1,7 +1,7 @@
 {
-  "name": "e-learning-platform",
+  "name": "educore-api",
   "version": "1.0.0",
-  "description": "",
+  "description": "EduCore - REST API for a role-based learning management platform",
   "type": "module",
   "main": "index.js",
   "scripts": {
