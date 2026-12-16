@@ -1,6 +1,6 @@
 # E-Learning Platform
 
-A full-stack learning management platform (LMS) with three roles — **Student**, **Instructor**, and **Admin** — built with an Express/Prisma REST API and a lightweight vanilla JavaScript frontend.
+A full-stack E-Learning platform  with three roles — **Student**, **Instructor**, and **Admin** — built with an Express/Prisma REST API and a lightweight vanilla JavaScript frontend.
 
 Students can browse and enroll in published courses, watch video lessons, download learning materials, track lesson progress, and manage their profile. Instructors author courses, build curricula, upload media, and submit revisions for approval. Admins manage users, categories, enrollments, and the course publication workflow.
 
