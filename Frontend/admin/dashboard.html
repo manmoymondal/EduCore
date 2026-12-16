@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard - E-Learning Platform</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="../css/custom.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- Shell -->
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Admin Header -->
+    <header class="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+        <!-- Brand + Mode -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-500 text-white flex items-center justify-center font-bold shadow-sm">
+            <i data-lucide="shield" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-base font-bold tracking-tight">Admin Console</span>
+              <span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-[10px] font-bold uppercase tracking-wider border border-indigo-400/30">
+                Administrator
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">Platform Management &amp; Approvals</p>
+          </div>
+        </div>
+
+        <!-- Right Quick Actions -->
+        <div class="flex items-center gap-3">
+          <!-- Admin Avatar Pill -->
+          <div class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-slate-800 border border-slate-700">
+            <div id="admin-avatar" class="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
+              AD
+            </div>
+            <span id="admin-name" class="text-xs font-medium text-slate-200">Admin</span>
+          </div>
+
+          <!-- Log out -->
+          <button
+            id="admin-logout-btn"
+            class="p-2 rounded-xl bg-slate-800 hover:bg-rose-950/40 text-slate-300 hover:text-rose-400 border border-slate-700 transition-colors"
+            title="Log out"
+          >
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sub Navigation Tabs Bar -->
+    <div class="bg-white border-b border-slate-200 sticky top-16 sm:top-20 z-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 overflow-x-auto">
+        <button
+          onclick="switchAdminTab('overview')"
+          data-tab="overview"
+          class="admin-tab-btn py-4 px-3 border-b-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 border-indigo-600 text-indigo-600"
+        >
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Dashboard Overview</span>
+        </button>
+
+        <button
+          onclick="switchAdminTab('revisions')"
+          data-tab="revisions"
+          class="admin-tab-btn py-4 px-3 border-b-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-800"
+        >
+          <i data-lucide="git-pull-request" class="w-4 h-4"></i>
+          <span>Course Revisions</span>
+          <span id="tab-badge-revisions" class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">0</span>
+        </button>
+
+        <button
+          onclick="switchAdminTab('users')"
+          data-tab="users"
+          class="admin-tab-btn py-4 px-3 border-b-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-800"
+        >
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>User Management</span>
+        </button>
+
+        <button
+          onclick="switchAdminTab('categories')"
+          data-tab="categories"
+          class="admin-tab-btn py-4 px-3 border-b-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-800"
+        >
+          <i data-lucide="tag" class="w-4 h-4"></i>
+          <span>Categories</span>
+        </button>
+
+        <button
+          onclick="switchAdminTab('enrollments')"
+          data-tab="enrollments"
+          class="admin-tab-btn py-4 px-3 border-b-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-800"
+        >
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          <span>Platform Enrollments</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Admin Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+      <div id="admin-content" class="fade-in">
+        <!-- Rendered dynamically by script below -->
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Create Instructor Modal -->
+  <div id="create-instructor-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeCreateInstructorModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full p-6 z-10 fade-in">
+      <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+            <i data-lucide="user-plus" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Create Instructor Account</h3>
+            <p class="text-xs text-slate-500">Only administrators can provision instructors</p>
+          </div>
+        </div>
+        <button onclick="closeCreateInstructorModal()" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="create-instructor-form" onsubmit="handleCreateInstructor(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+          <input
+            id="instructor-name-input"
+            type="text"
+            required
+            placeholder="Dr. Jane Smith"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+          <input
+            id="instructor-email-input"
+            type="email"
+            required
+            placeholder="instructor@elearning.com"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Password (min 8 chars)</label>
+          <input
+            id="instructor-password-input"
+            type="password"
+            required
+            minlength="8"
+            placeholder="SecurePassword123"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Area of Expertise (Optional)</label>
+          <input
+            id="instructor-expertise-input"
+            type="text"
+            placeholder="e.g. Distributed Systems & Cloud Architecture"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          />
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            onclick="closeCreateInstructorModal()"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            id="create-instructor-submit-btn"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm"
+          >
+            Create Instructor
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Category Modal -->
+  <div id="create-category-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeCreateCategoryModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full p-6 z-10 fade-in">
+      <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+            <i data-lucide="tag" class="w-5 h-5"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Add New Category</h3>
+        </div>
+        <button onclick="closeCreateCategoryModal()" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="create-category-form" onsubmit="handleCreateCategory(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Category Name</label>
+          <input
+            id="category-name-input"
+            type="text"
+            required
+            placeholder="e.g. Artificial Intelligence"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Description (Optional)</label>
+          <textarea
+            id="category-desc-input"
+            rows="3"
+            placeholder="Brief overview of subjects in this category..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            onclick="closeCreateCategoryModal()"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            id="create-category-submit-btn"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm"
+          >
+            Create Category
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Review Revision Modal -->
+  <div id="review-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeReviewModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 z-10 fade-in">
+      <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <h3 class="text-base font-bold text-slate-900" id="review-modal-title">Review Course Revision</h3>
+        <button onclick="closeReviewModal()" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Reviewer Feedback &amp; Comments</label>
+          <textarea
+            id="review-comment-input"
+            rows="4"
+            placeholder="Provide constructive feedback for the instructor..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onclick="submitRevisionReview('REJECTED')"
+            class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors"
+          >
+            Reject Revision
+          </button>
+          <button
+            type="button"
+            onclick="submitRevisionReview('APPROVED')"
+            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors"
+          >
+            Approve &amp; Publish
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg fade-in"
+  >
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-message">Action completed</span>
+  </div>
+
+  <!-- Page Script -->
+  <script type="module">
+    import { api } from '../js/api.js';
+    import { auth } from '../js/auth.js';
+    import { formatDate, showToast, getInitials } from '../js/utils.js';
+
+    // Verify Admin authentication
+    if (!auth.requireAuth('ADMIN', '../login.html')) {
+      // Handled in requireAuth
+    }
+
+    const state = {
+      activeTab: 'overview',
+      stats: {
+        totalUsers: 0,
+        totalStudents: 0,
+        totalInstructors: 0,
+        totalCourses: 0,
+        publishedCourses: 0,
+        pendingRevisions: 0,
+        totalEnrollments: 0
+      },
+      revisions: [],
+      users: [],
+      categories: [],
+      enrollments: [],
+      activeReviewRevisionId: null
+    };
+
+    // Initialize on load
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = auth.getUser();
+      if (user) {
+        document.getElementById('admin-name').textContent = user.name || 'Admin';
+        document.getElementById('admin-avatar').textContent = getInitials(user.name);
+      }
+
+      document.getElementById('admin-logout-btn').addEventListener('click', () => {
+        auth.logout();
+        window.location.replace('../login.html');
+      });
+
+      await loadDashboardStats();
+      switchAdminTab('overview');
+    });
+
+    async function loadDashboardStats() {
+      try {
+        const res = await api.admin.getDashboard();
+        if (res?.data) {
+          state.stats = res.data;
+        }
+      } catch (err) {
+        console.warn('Could not load admin stats from server:', err);
+      }
+    }
+
+    window.switchAdminTab = async (tabName) => {
+      state.activeTab = tabName;
+
+      // Update button styles
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const isTarget = btn.getAttribute('data-tab') === tabName;
+        if (isTarget) {
+          btn.classList.add('border-indigo-600', 'text-indigo-600');
+          btn.classList.remove('border-transparent', 'text-slate-500');
+        } else {
+          btn.classList.remove('border-indigo-600', 'text-indigo-600');
+          btn.classList.add('border-transparent', 'text-slate-500');
+        }
+      });
+
+      const container = document.getElementById('admin-content');
+      container.innerHTML = `
+        <div class="flex items-center justify-center p-12 text-slate-400">
+          <div class="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+        </div>
+      `;
+
+      if (tabName === 'overview') {
+        container.innerHTML = renderOverviewTab();
+      } else if (tabName === 'revisions') {
+        await loadRevisions();
+        container.innerHTML = renderRevisionsTab();
+      } else if (tabName === 'users') {
+        await loadUsers();
+        container.innerHTML = renderUsersTab();
+      } else if (tabName === 'categories') {
+        await loadCategories();
+        container.innerHTML = renderCategoriesTab();
+      } else if (tabName === 'enrollments') {
+        await loadEnrollments();
+        container.innerHTML = renderEnrollmentsTab();
+      }
+
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    function renderOverviewTab() {
+      const s = state.stats;
+      return `
+        <div class="space-y-6">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Platform Overview</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">High-level platform metrics, content status, and user growth</p>
+          </div>
+
+          <!-- 7 Metric Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Users</span>
+              <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">${s.totalUsers}</p>
+              <div class="mt-2 text-xs text-slate-500 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>Active platform accounts</span>
+              </div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Students</span>
+              <p class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1">${s.totalStudents}</p>
+              <div class="mt-2 text-xs text-slate-500">Learners registered</div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Instructors</span>
+              <p class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1">${s.totalInstructors}</p>
+              <div class="mt-2 text-xs text-slate-500">Faculty educators</div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Courses</span>
+              <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">${s.totalCourses}</p>
+              <div class="mt-2 text-xs text-slate-500">${s.publishedCourses} published</div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Published</span>
+              <p class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">${s.publishedCourses}</p>
+              <div class="mt-2 text-xs text-slate-500">Live in catalog</div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Pending Reviews</span>
+              <p class="text-2xl sm:text-3xl font-extrabold text-amber-500 mt-1">${s.pendingRevisions}</p>
+              <div class="mt-2 text-xs text-slate-500">Awaiting approval</div>
+            </div>
+
+            <div class="col-span-2 sm:col-span-2 p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Enrollments</span>
+              <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">${s.totalEnrollments}</p>
+              <div class="mt-2 text-xs text-slate-500">All-time student course admissions</div>
+            </div>
+          </div>
+
+          <!-- Quick Actions Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <button
+              onclick="switchAdminTab('revisions')"
+              class="p-5 rounded-2xl bg-white border border-slate-200/90 hover:border-indigo-300 text-left transition-all shadow-2xs group flex items-start justify-between"
+            >
+              <div>
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold mb-3">
+                  <i data-lucide="git-pull-request" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-600">Review Revisions</h3>
+                <p class="text-xs text-slate-500 mt-1">Approve or reject draft course modifications submitted by instructors</p>
+              </div>
+              <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0 mt-1"></i>
+            </button>
+
+            <button
+              onclick="openCreateInstructorModal()"
+              class="p-5 rounded-2xl bg-white border border-slate-200/90 hover:border-indigo-300 text-left transition-all shadow-2xs group flex items-start justify-between"
+            >
+              <div>
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold mb-3">
+                  <i data-lucide="user-plus" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-600">Add Instructor</h3>
+                <p class="text-xs text-slate-500 mt-1">Provision a new verified instructor account with course authoring rights</p>
+              </div>
+              <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0 mt-1"></i>
+            </button>
+
+            <button
+              onclick="openCreateCategoryModal()"
+              class="p-5 rounded-2xl bg-white border border-slate-200/90 hover:border-indigo-300 text-left transition-all shadow-2xs group flex items-start justify-between"
+            >
+              <div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold mb-3">
+                  <i data-lucide="tag" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-sm font-bold text-slate-900 group-hover:text-indigo-600">Manage Categories</h3>
+                <p class="text-xs text-slate-500 mt-1">Add new academic departments and subject categories</p>
+              </div>
+              <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0 mt-1"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // Revisions Tab
+    async function loadRevisions() {
+      try {
+        const res = await api.admin.getRevisions();
+        if (res?.data) {
+          state.revisions = res.data;
+          document.getElementById('tab-badge-revisions').textContent = state.revisions.length;
+        }
+      } catch (err) {
+        console.warn('Could not load revisions:', err);
+      }
+    }
+
+    function renderRevisionsTab() {
+      if (state.revisions.length === 0) {
+        return `
+          <div class="bg-white rounded-3xl border border-slate-200/90 p-12 text-center max-w-lg mx-auto shadow-sm">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="check-circle" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">All Revisions Reviewed</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+              There are currently no course revisions waiting for administrator approval.
+            </p>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Pending Course Revisions (${state.revisions.length})</h2>
+              <p class="text-xs text-slate-500">Inspect curriculum updates and publish to platform</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            ${state.revisions.map(rev => `
+              <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase">
+                      Pending Approval
+                    </span>
+                    <span class="text-xs text-slate-400">Submitted ${formatDate(rev.submittedAt || rev.createdAt)}</span>
+                  </div>
+                  <h3 class="text-base font-bold text-slate-900">${rev.course?.title || 'Course Revision'}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Instructor: ${rev.course?.instructor?.name || 'Faculty Member'}</p>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <button
+                    onclick="openReviewModal('${rev.id}')"
+                    class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
+                  >
+                    Review &amp; Decide
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Users Tab
+    async function loadUsers() {
+      try {
+        const res = await api.admin.getUsers({ limit: 50 });
+        if (res?.data) {
+          state.users = Array.isArray(res.data) ? res.data : (res.data.users || []);
+        }
+      } catch (err) {
+        console.warn('Could not load users:', err);
+      }
+    }
+
+    function renderUsersTab() {
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Platform Users (${state.users.length})</h2>
+              <p class="text-xs text-slate-500">Manage learner and instructor accounts</p>
+            </div>
+            <button
+              onclick="openCreateInstructorModal()"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Instructor</span>
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
+                  <tr>
+                    <th class="py-3 px-4">User</th>
+                    <th class="py-3 px-4">Role</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4">Registered</th>
+                    <th class="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${state.users.map(u => `
+                    <tr class="hover:bg-slate-50/60">
+                      <td class="py-3 px-4">
+                        <div class="font-bold text-slate-900">${u.name}</div>
+                        <div class="text-[11px] text-slate-500">${u.email}</div>
+                      </td>
+                      <td class="py-3 px-4">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          u.role === 'ADMIN' ? 'bg-purple-100 text-purple-700' : u.role === 'INSTRUCTOR' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-700'
+                        }">
+                          ${u.role}
+                        </span>
+                      </td>
+                      <td class="py-3 px-4">
+                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                          u.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                        }">
+                          <span class="w-1.5 h-1.5 rounded-full ${u.isActive ? 'bg-emerald-500' : 'bg-rose-500'}"></span>
+                          ${u.isActive ? 'Active' : 'Deactivated'}
+                        </span>
+                      </td>
+                      <td class="py-3 px-4 text-slate-500 font-mono text-[11px]">
+                        ${formatDate(u.createdAt)}
+                      </td>
+                      <td class="py-3 px-4 text-right">
+                        ${
+                          u.role !== 'ADMIN'
+                            ? `<button
+                                onclick="toggleUserStatus('${u.id}', ${!u.isActive})"
+                                class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
+                                  u.isActive
+                                    ? 'border-rose-200 text-rose-600 hover:bg-rose-50'
+                                    : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50'
+                                }"
+                              >
+                                ${u.isActive ? 'Deactivate' : 'Activate'}
+                              </button>`
+                            : '<span class="text-slate-400 text-[11px]">Superuser</span>'
+                        }
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Categories Tab
+    async function loadCategories() {
+      try {
+        const res = await api.categories.getAll();
+        if (res?.data?.categories) {
+          state.categories = res.data.categories;
+        }
+      } catch (err) {
+        console.warn('Could not load categories:', err);
+      }
+    }
+
+    function renderCategoriesTab() {
+      return `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Academic Categories (${state.categories.length})</h2>
+              <p class="text-xs text-slate-500">Course department classifications</p>
+            </div>
+            <button
+              onclick="openCreateCategoryModal()"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Category</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${state.categories.map(c => `
+              <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex flex-col justify-between gap-3">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">${c.name}</h3>
+                  <p class="text-xs text-slate-500 mt-1">${c.description || 'General course category'}</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <span class="text-xs text-slate-500 font-medium">
+                    ${c._count?.courses ?? 0} courses
+                  </span>
+                  <button
+                    onclick="handleDeleteCategory('${c.id}')"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                    title="Delete Category"
+                  >
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Enrollments Tab
+    async function loadEnrollments() {
+      try {
+        const res = await api.admin.getEnrollments({ limit: 50 });
+        if (res?.data) {
+          state.enrollments = res.data;
+        }
+      } catch (err) {
+        console.warn('Could not load enrollments:', err);
+      }
+    }
+
+    function renderEnrollmentsTab() {
+      return `
+        <div class="space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Platform Enrollments Audit (${state.enrollments.length})</h2>
+            <p class="text-xs text-slate-500">Log of active student course admissions</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
+                  <tr>
+                    <th class="py-3 px-4">Student</th>
+                    <th class="py-3 px-4">Course</th>
+                    <th class="py-3 px-4">Instructor</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4">Enrolled Date</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${state.enrollments.map(en => `
+                    <tr class="hover:bg-slate-50/60">
+                      <td class="py-3 px-4 font-bold text-slate-900">
+                        ${en.student?.name || 'Student'}
+                        <div class="text-[11px] text-slate-400 font-normal">${en.student?.email || ''}</div>
+                      </td>
+                      <td class="py-3 px-4 text-slate-800 font-medium">
+                        ${en.course?.title || 'Course'}
+                      </td>
+                      <td class="py-3 px-4 text-slate-600">
+                        ${en.course?.instructor?.name || 'Instructor'}
+                      </td>
+                      <td class="py-3 px-4">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          en.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+                        }">
+                          ${en.status}
+                        </span>
+                      </td>
+                      <td class="py-3 px-4 text-slate-500 font-mono text-[11px]">
+                        ${formatDate(en.enrolledAt)}
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Modal Operations
+    window.openCreateInstructorModal = () => {
+      document.getElementById('create-instructor-modal').classList.remove('hidden');
+      document.getElementById('create-instructor-modal').classList.add('flex');
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.closeCreateInstructorModal = () => {
+      document.getElementById('create-instructor-modal').classList.add('hidden');
+      document.getElementById('create-instructor-modal').classList.remove('flex');
+    };
+
+    window.handleCreateInstructor = async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('instructor-name-input').value.trim();
+      const email = document.getElementById('instructor-email-input').value.trim();
+      const password = document.getElementById('instructor-password-input').value;
+      const expertise = document.getElementById('instructor-expertise-input').value.trim();
+      const btn = document.getElementById('create-instructor-submit-btn');
+
+      btn.disabled = true;
+      btn.textContent = 'Creating...';
+
+      try {
+        await api.admin.createInstructor({ name, email, password, expertise: expertise || undefined });
+        showToast(`Instructor "${name}" created!`);
+        closeCreateInstructorModal();
+        await loadUsers();
+        if (state.activeTab === 'users') switchAdminTab('users');
+      } catch (err) {
+        showToast(err.message || 'Could not create instructor', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Instructor';
+      }
+    };
+
+    window.toggleUserStatus = async (userId, newStatus) => {
+      try {
+        await api.admin.updateUserStatus(userId, newStatus);
+        showToast('User status updated');
+        await loadUsers();
+        if (state.activeTab === 'users') switchAdminTab('users');
+      } catch (err) {
+        showToast(err.message || 'Could not update user status', 'error');
+      }
+    };
+
+    window.openCreateCategoryModal = () => {
+      document.getElementById('create-category-modal').classList.remove('hidden');
+      document.getElementById('create-category-modal').classList.add('flex');
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.closeCreateCategoryModal = () => {
+      document.getElementById('create-category-modal').classList.add('hidden');
+      document.getElementById('create-category-modal').classList.remove('flex');
+    };
+
+    window.handleCreateCategory = async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('category-name-input').value.trim();
+      const description = document.getElementById('category-desc-input').value.trim();
+      const btn = document.getElementById('create-category-submit-btn');
+
+      btn.disabled = true;
+      btn.textContent = 'Creating...';
+
+      try {
+        await api.admin.createCategory({ name, description });
+        showToast(`Category "${name}" created!`);
+        closeCreateCategoryModal();
+        await loadCategories();
+        if (state.activeTab === 'categories') switchAdminTab('categories');
+      } catch (err) {
+        showToast(err.message || 'Could not create category', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Category';
+      }
+    };
+
+    window.handleDeleteCategory = async (categoryId) => {
+      if (!confirm('Are you sure you want to delete this category?')) return;
+      try {
+        await api.admin.deleteCategory(categoryId);
+        showToast('Category deleted');
+        await loadCategories();
+        if (state.activeTab === 'categories') switchAdminTab('categories');
+      } catch (err) {
+        showToast(err.message || 'Could not delete category', 'error');
+      }
+    };
+
+    window.openReviewModal = (revisionId) => {
+      state.activeReviewRevisionId = revisionId;
+      document.getElementById('review-modal').classList.remove('hidden');
+      document.getElementById('review-modal').classList.add('flex');
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.closeReviewModal = () => {
+      document.getElementById('review-modal').classList.add('hidden');
+      document.getElementById('review-modal').classList.remove('flex');
+      state.activeReviewRevisionId = null;
+    };
+
+    window.submitRevisionReview = async (decision) => {
+      const comment = document.getElementById('review-comment-input').value.trim();
+      try {
+        await api.admin.reviewRevision(state.activeReviewRevisionId, {
+          status: decision,
+          reviewComment: comment || undefined
+        });
+        showToast(`Revision ${decision.toLowerCase()} successfully!`);
+        closeReviewModal();
+        await loadRevisions();
+        if (state.activeTab === 'revisions') switchAdminTab('revisions');
+      } catch (err) {
+        showToast(err.message || 'Could not submit review', 'error');
+      }
+    };
+  </script>
+</body>
+</html>

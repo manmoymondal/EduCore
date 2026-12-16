@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Learning Platform - Master Modern Skills</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="./css/custom.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- Header & Navigation -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <a href="./index.html" class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <span class="text-lg font-bold text-slate-900 tracking-tight block leading-tight">E-Learning Portal</span>
+          <span class="text-[11px] text-slate-500 font-medium">Academic Platform</span>
+        </div>
+      </a>
+
+      <!-- Right Auth CTA Buttons -->
+      <div id="nav-auth-container" class="flex items-center gap-3">
+        <a
+          href="./login.html"
+          class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-colors"
+        >
+          Sign In
+        </a>
+        <a
+          href="./register.html"
+          class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
+        >
+          Get Started
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center space-y-6">
+    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold mb-2">
+      <i data-lucide="sparkles" class="w-4 h-4"></i>
+      <span>University Grade Curriculum &bull; Fall Semester</span>
+    </div>
+
+    <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight max-w-4xl mx-auto leading-tight">
+      Accelerate your knowledge with university-standard online courses.
+    </h1>
+
+    <p class="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
+      Learn directly from university faculty with structured video lectures, downloadable PDF handouts, interactive checkpoints, and real-time progress tracking.
+    </p>
+
+    <div class="flex flex-wrap items-center justify-center gap-4 pt-4">
+      <a
+        href="./register.html"
+        class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-md shadow-indigo-600/20 transition-all"
+      >
+        <span>Start Learning Free</span>
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </a>
+      <a
+        href="./login.html"
+        class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors"
+      >
+        <span>Sign In</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Feature Highlights -->
+  <section class="py-12 bg-white border-y border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div class="flex items-start gap-4 p-5 rounded-2xl bg-slate-50 border border-slate-100">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+          <i data-lucide="video" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">HD Video Lectures</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
+            Distraction-free theater mode with speed adjustment, scrubber timeline, and interactive chapter markers.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-4 p-5 rounded-2xl bg-slate-50 border border-slate-100">
+        <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="file-text" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">PDF Learning Handouts</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
+            Read comprehensive lecture slides and workbooks in-app or download them directly to your device.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-4 p-5 rounded-2xl bg-slate-50 border border-slate-100">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+          <i data-lucide="award" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Live Progress Tracking</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
+            Real-time lesson completion checkmarks, study hours analytics, and course progress bars.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="py-10 bg-slate-900 text-white mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+          <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+        </div>
+        <span class="text-sm font-bold">E-Learning Platform</span>
+      </div>
+      <p class="text-xs text-slate-400">
+        &copy; 2026 E-Learning Platform. Built with Vanilla HTML, CSS &amp; JavaScript.
+      </p>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { auth } from './js/auth.js';
+
+    // If student is already logged in, redirect directly to student portal
+    if (auth.isAuthenticated()) {
+      const role = auth.getRole();
+      if (role === 'STUDENT') {
+        window.location.replace('./student/index.html');
+      } else if (role === 'ADMIN') {
+        window.location.replace('./admin/dashboard.html');
+      } else if (role === 'INSTRUCTOR') {
+        window.location.replace('./instructor/dashboard.html');
+      }
+    }
+
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
+  </script>
+</body>
+</html>

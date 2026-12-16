@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instructor Studio - E-Learning Platform</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="../css/custom.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- Shell -->
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Instructor Header -->
+    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-2xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+        <!-- Brand + Mode -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-sm">
+            <i data-lucide="book-open-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-base font-bold text-slate-900 tracking-tight">Instructor Studio</span>
+              <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold uppercase tracking-wider border border-indigo-200">
+                Instructor
+              </span>
+            </div>
+            <p class="text-xs text-slate-500">Course Authoring, Curriculum &amp; Students</p>
+          </div>
+        </div>
+
+        <!-- Right Quick Actions -->
+        <div class="flex items-center gap-3">
+          <!-- + Create Course Primary Button -->
+          <button
+            onclick="openCreateCourseModal()"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
+          >
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Create Course</span>
+          </button>
+
+          <!-- Instructor Avatar Pill -->
+          <div class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-slate-50 border border-slate-200">
+            <div id="instructor-avatar" class="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
+              IN
+            </div>
+            <span id="instructor-name" class="text-xs font-medium text-slate-700">Instructor</span>
+          </div>
+
+          <!-- Log out -->
+          <button
+            id="instructor-logout-btn"
+            class="p-2 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 transition-colors"
+            title="Log out"
+          >
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sub Navigation Tabs Bar -->
+    <div class="bg-white border-b border-slate-200 sticky top-16 sm:top-20 z-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 overflow-x-auto">
+        <button
+          onclick="switchInstructorTab('overview')"
+          data-tab="overview"
+          class="instructor-tab-btn py-4 px-3 border-b-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 border-indigo-600 text-indigo-600"
+        >
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Studio Overview</span>
+        </button>
+
+        <button
+          onclick="switchInstructorTab('courses')"
+          data-tab="courses"
+          class="instructor-tab-btn py-4 px-3 border-b-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-800"
+        >
+          <i data-lucide="book-marked" class="w-4 h-4"></i>
+          <span>My Courses &amp; Curriculum</span>
+          <span id="tab-badge-courses" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">0</span>
+        </button>
+
+        <button
+          onclick="switchInstructorTab('students')"
+          data-tab="students"
+          class="instructor-tab-btn py-4 px-3 border-b-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-800"
+        >
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Enrolled Learners</span>
+          <span id="tab-badge-students" class="px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold">0</span>
+        </button>
+
+        <button
+          onclick="switchInstructorTab('profile')"
+          data-tab="profile"
+          class="instructor-tab-btn py-4 px-3 border-b-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2 border-transparent text-slate-500 hover:text-slate-800"
+        >
+          <i data-lucide="user-cog" class="w-4 h-4"></i>
+          <span>Profile &amp; Credentials</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Dynamic Instructor Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+      <div id="instructor-content" class="fade-in">
+        <!-- Rendered dynamically -->
+      </div>
+    </main>
+
+  </div>
+
+  <!-- CREATE COURSE MODAL -->
+  <div id="create-course-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeCreateCourseModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 sm:p-8 z-10 fade-in">
+      <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+            <i data-lucide="book-plus" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Create New Course</h3>
+            <p class="text-xs text-slate-500">Draft your course syllabus and launch learning content</p>
+          </div>
+        </div>
+        <button onclick="closeCreateCourseModal()" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="create-course-form" onsubmit="handleCreateCourse(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Course Title</label>
+          <input
+            id="course-title-input"
+            type="text"
+            required
+            minlength="3"
+            maxlength="200"
+            placeholder="e.g. Advanced Distributed Systems & Cloud Patterns"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Academic Category</label>
+            <select
+              id="course-category-select"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+            >
+              <option value="">Loading categories...</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Difficulty Level</label>
+            <select
+              id="course-difficulty-select"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+            >
+              <option value="BEGINNER">Beginner</option>
+              <option value="INTERMEDIATE" selected>Intermediate</option>
+              <option value="ADVANCED">Advanced</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Course Description &amp; Objectives</label>
+          <textarea
+            id="course-desc-input"
+            rows="4"
+            required
+            placeholder="Detail what students will learn, prerequisites, and syllabus highlights..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            onclick="closeCreateCourseModal()"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            id="create-course-submit-btn"
+            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm"
+          >
+            Create Course
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT COURSE MODAL -->
+  <div id="edit-course-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeEditCourseModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 sm:p-8 z-10 fade-in">
+      <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <h3 class="text-base font-bold text-slate-900">Edit Course Metadata</h3>
+        <button onclick="closeEditCourseModal()" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="edit-course-form" onsubmit="handleEditCourse(event)" class="space-y-4">
+        <input type="hidden" id="edit-course-id" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Course Title</label>
+          <input
+            id="edit-title-input"
+            type="text"
+            required
+            minlength="3"
+            maxlength="200"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Academic Category</label>
+            <select
+              id="edit-category-select"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+            ></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Difficulty Level</label>
+            <select
+              id="edit-difficulty-select"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+            >
+              <option value="BEGINNER">Beginner</option>
+              <option value="INTERMEDIATE">Intermediate</option>
+              <option value="ADVANCED">Advanced</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+          <textarea
+            id="edit-desc-input"
+            rows="4"
+            required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            onclick="closeEditCourseModal()"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            id="edit-course-submit-btn"
+            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm"
+          >
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CURRICULUM REVISION DRAWER / MODAL -->
+  <div id="revision-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6">
+    <div onclick="closeRevisionModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden z-10 fade-in">
+      <!-- Top Bar -->
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center">
+            <i data-lucide="git-branch" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="revision-modal-title" class="text-base font-bold">Course Curriculum &amp; Revisions</h3>
+            <p id="revision-modal-subtitle" class="text-xs text-slate-400">Manage modules, lessons &amp; submit for admin review</p>
+          </div>
+        </div>
+        <button onclick="closeRevisionModal()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Revision Body -->
+      <div id="revision-modal-body" class="flex-1 overflow-y-auto p-6 space-y-6">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Lesson Editor Sub-Modal (For Draft Curriculum Revisions) -->
+  <div id="lesson-editor-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+    <div onclick="closeLessonEditorModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-xl w-full max-h-[90vh] overflow-y-auto z-10 fade-in">
+      <div class="sticky top-0 bg-white px-6 pt-6 pb-4 border-b border-slate-100 flex items-center justify-between gap-3 z-10">
+        <div>
+          <h3 id="lesson-editor-title" class="text-base font-bold text-slate-900">Add Lesson</h3>
+          <p id="lesson-editor-module-label" class="text-xs text-slate-500 mt-0.5">Module 1</p>
+        </div>
+        <button onclick="closeLessonEditorModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="lesson-editor-form" onsubmit="handleSaveLesson(event)" class="p-6 space-y-5">
+        <input type="hidden" id="lesson-module-index" value="" />
+        <input type="hidden" id="lesson-item-index" value="" />
+
+        <!-- Basic Info -->
+        <div class="space-y-4">
+          <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Lesson Details</h4>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Lesson Title *</label>
+            <input
+              id="lesson-title-input"
+              type="text"
+              required
+              placeholder="e.g. Introduction to Asynchronous JavaScript"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Duration (minutes)</label>
+              <input
+                id="lesson-duration-input"
+                type="number"
+                min="1"
+                value="10"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Lesson #</label>
+              <input
+                id="lesson-position-display"
+                type="text"
+                disabled
+                value="Auto"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-400"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+            <textarea
+              id="lesson-description-input"
+              rows="2"
+              placeholder="Key concepts and skills taught in this lesson..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Video Section -->
+        <div class="space-y-3 pt-1 border-t border-slate-100">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+              <i data-lucide="video" class="w-4 h-4"></i>
+            </div>
+            <h4 class="text-xs font-bold text-slate-900">Video Lecture</h4>
+            <span class="text-[10px] text-slate-400 font-medium ml-auto">Pick one option</span>
+          </div>
+
+          <!-- Video Type Radio Selector -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-slate-200 cursor-pointer has-[input:checked]:border-indigo-500 has-[input:checked]:bg-indigo-50 transition-all">
+              <input type="radio" name="video-source" id="video-source-youtube" value="youtube" class="w-4 h-4 accent-indigo-600" checked onchange="toggleVideoSourceUI()" />
+              <span class="text-xs font-semibold text-slate-700">
+                <i data-lucide="play-circle" class="w-3.5 h-3.5 inline text-rose-500"></i>
+                YouTube URL
+              </span>
+            </label>
+            <label class="flex items-center gap-2 p-3 rounded-xl border-2 border-slate-200 cursor-pointer has-[input:checked]:border-indigo-500 has-[input:checked]:bg-indigo-50 transition-all">
+              <input type="radio" name="video-source" id="video-source-upload" value="upload" class="w-4 h-4 accent-indigo-600" onchange="toggleVideoSourceUI()" />
+              <span class="text-xs font-semibold text-slate-700">
+                <i data-lucide="upload-cloud" class="w-3.5 h-3.5 inline text-indigo-500"></i>
+                Upload Video File
+              </span>
+            </label>
+          </div>
+
+          <!-- YouTube URL Panel -->
+          <div id="video-youtube-panel">
+            <input
+              id="lesson-video-url-input"
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            />
+            <p class="text-[11px] text-slate-400 mt-1">Paste any YouTube watch or embed URL.</p>
+          </div>
+
+          <!-- Upload Video Panel (hidden by default) -->
+          <div id="video-upload-panel" class="hidden space-y-2">
+            <div
+              id="video-drop-zone"
+              onclick="document.getElementById('lesson-video-file-input').click()"
+              class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/40 transition-all space-y-2"
+            >
+              <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-400 mx-auto"></i>
+              <div class="text-xs font-semibold text-slate-700">Click to upload video file</div>
+              <div class="text-[11px] text-slate-400">MP4, WebM, MOV — max 500MB</div>
+            </div>
+            <input
+              type="file"
+              id="lesson-video-file-input"
+              accept="video/*"
+              class="hidden"
+              onchange="handleVideoFileSelected(this)"
+            />
+            <div id="video-upload-status" class="hidden px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-medium text-indigo-800 flex items-center gap-2">
+              <div id="video-upload-spinner" class="w-3.5 h-3.5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin shrink-0"></div>
+              <span id="video-upload-status-text">Uploading...</span>
+            </div>
+            <input type="hidden" id="lesson-video-asset-id" value="" />
+          </div>
+        </div>
+
+        <!-- PDF Materials Section -->
+        <div class="space-y-3 pt-1 border-t border-slate-100">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+            </div>
+            <h4 class="text-xs font-bold text-slate-900">PDF Handouts &amp; Materials</h4>
+          </div>
+
+          <!-- Existing PDFs (shown when editing) -->
+          <div id="existing-materials-list" class="space-y-1.5"></div>
+
+          <!-- Add New PDF Row -->
+          <div class="p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 space-y-3">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Add a PDF Handout</div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Handout Title *</label>
+              <input
+                id="pdf-title-input"
+                type="text"
+                placeholder="e.g. Week 1 Lecture Slides"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">PDF File</label>
+              <div class="flex items-center gap-2">
+                <label
+                  for="lesson-pdf-file-input"
+                  class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition-colors"
+                >
+                  <i data-lucide="paperclip" class="w-3.5 h-3.5 text-purple-500"></i>
+                  <span id="pdf-file-label">Choose PDF file</span>
+                </label>
+                <button
+                  type="button"
+                  id="pdf-upload-btn"
+                  onclick="handlePdfUpload()"
+                  class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold shadow-sm transition-colors disabled:opacity-50"
+                >
+                  Upload &amp; Attach
+                </button>
+              </div>
+              <input
+                type="file"
+                id="lesson-pdf-file-input"
+                accept=".pdf,application/pdf"
+                class="hidden"
+                onchange="document.getElementById('pdf-file-label').textContent = this.files[0]?.name || 'Choose PDF file'"
+              />
+            </div>
+            <div id="pdf-upload-status" class="hidden px-3 py-2 rounded-xl bg-purple-50 border border-purple-200 text-xs font-medium text-purple-800 flex items-center gap-2">
+              <div class="w-3 h-3 border-2 border-purple-500 border-t-transparent rounded-full animate-spin shrink-0"></div>
+              <span id="pdf-upload-status-text">Uploading PDF...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            onclick="closeLessonEditorModal()"
+            class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            id="lesson-save-btn"
+            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm"
+          >
+            Save Lesson
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg fade-in"
+  >
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-message">Action completed</span>
+  </div>
+
+  <!-- Controller Script -->
+  <script type="module">
+    import { api } from '../js/api.js';
+    import { auth } from '../js/auth.js';
+    import { formatDate, showToast, getInitials, escapeHtml } from '../js/utils.js';
+
+    // Verify Instructor authentication
+    if (!auth.requireAuth('INSTRUCTOR', '../login.html')) {
+      // Handled in requireAuth
+    }
+
+    const state = {
+      activeTab: 'overview',
+      stats: {
+        totalCourses: 0,
+        publishedCourses: 0,
+        pendingCourses: 0,
+        totalStudents: 0,
+        courses: []
+      },
+      categories: [],
+      courses: [],
+      students: [],
+      profile: {},
+      activeRevisionCourseId: null,
+      activeRevision: null
+    };
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = auth.getUser();
+      if (user) {
+        document.getElementById('instructor-name').textContent = user.name || 'Instructor';
+        document.getElementById('instructor-avatar').textContent = getInitials(user.name);
+      }
+
+      document.getElementById('instructor-logout-btn').addEventListener('click', () => {
+        auth.logout();
+        window.location.replace('../login.html');
+      });
+
+      await Promise.all([
+        loadCategories(),
+        loadDashboardStats()
+      ]);
+
+      switchInstructorTab('overview');
+    });
+
+    async function loadCategories() {
+      try {
+        const res = await api.categories.getAll();
+        if (res?.data?.categories) {
+          state.categories = res.data.categories;
+          populateCategorySelects();
+        }
+      } catch (err) {
+        console.warn('Could not load categories:', err);
+      }
+    }
+
+    function populateCategorySelects() {
+      const createSelect = document.getElementById('course-category-select');
+      const editSelect = document.getElementById('edit-category-select');
+
+      const optionsHtml = state.categories.map(c => `
+        <option value="${c.id}">${escapeHtml(c.name)}</option>
+      `).join('');
+
+      if (createSelect) createSelect.innerHTML = optionsHtml;
+      if (editSelect) editSelect.innerHTML = optionsHtml;
+    }
+
+    async function loadDashboardStats() {
+      try {
+        const res = await api.instructor.getDashboard();
+        if (res?.data) {
+          state.stats = res.data;
+          state.courses = res.data.courses || [];
+
+          document.getElementById('tab-badge-courses').textContent = state.stats.totalCourses ?? state.courses.length;
+          document.getElementById('tab-badge-students').textContent = state.stats.totalStudents ?? 0;
+        }
+      } catch (err) {
+        console.warn('Could not load dashboard stats:', err);
+      }
+    }
+
+    window.switchInstructorTab = async (tabName) => {
+      state.activeTab = tabName;
+
+      document.querySelectorAll('.instructor-tab-btn').forEach(btn => {
+        const isTarget = btn.getAttribute('data-tab') === tabName;
+        if (isTarget) {
+          btn.classList.add('border-indigo-600', 'text-indigo-600');
+          btn.classList.remove('border-transparent', 'text-slate-500');
+        } else {
+          btn.classList.remove('border-indigo-600', 'text-indigo-600');
+          btn.classList.add('border-transparent', 'text-slate-500');
+        }
+      });
+
+      const container = document.getElementById('instructor-content');
+      container.innerHTML = `
+        <div class="flex items-center justify-center p-12 text-slate-400">
+          <div class="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+        </div>
+      `;
+
+      if (tabName === 'overview') {
+        container.innerHTML = renderOverviewTab();
+      } else if (tabName === 'courses') {
+        await loadMyCourses();
+        container.innerHTML = renderCoursesTab();
+      } else if (tabName === 'students') {
+        await loadStudents();
+        container.innerHTML = renderStudentsTab();
+      } else if (tabName === 'profile') {
+        await loadProfile();
+        container.innerHTML = renderProfileTab();
+      }
+
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    // =========================================================================
+    // TAB 1: OVERVIEW
+    // =========================================================================
+    function renderOverviewTab() {
+      const s = state.stats;
+      const recentCourses = state.courses.slice(0, 3);
+
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Studio Overview</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">High-level authoring statistics and student engagement</p>
+          </div>
+
+          <!-- 4 Stats Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Courses</span>
+              <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">${s.totalCourses}</p>
+              <div class="mt-2 text-xs text-slate-500">Authored curriculum</div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Published</span>
+              <p class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">${s.publishedCourses}</p>
+              <div class="mt-2 text-xs text-slate-500">Live in catalog</div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Pending Review</span>
+              <p class="text-2xl sm:text-3xl font-extrabold text-amber-500 mt-1">${s.pendingCourses}</p>
+              <div class="mt-2 text-xs text-slate-500">Under admin review</div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Active Learners</span>
+              <p class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1">${s.totalStudents}</p>
+              <div class="mt-2 text-xs text-slate-500">Enrolled across courses</div>
+            </div>
+          </div>
+
+          <!-- Quick Action Banner -->
+          <div class="p-6 rounded-3xl bg-indigo-600 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg shadow-indigo-600/20">
+            <div class="space-y-1">
+              <h3 class="text-lg font-bold">Ready to author a new course?</h3>
+              <p class="text-xs sm:text-sm text-indigo-100">Create draft modules, upload video lectures, and attach PDF study handouts.</p>
+            </div>
+            <button
+              onclick="openCreateCourseModal()"
+              class="px-5 py-3 rounded-xl bg-white text-indigo-600 hover:bg-indigo-50 font-bold text-xs sm:text-sm shadow-sm transition-colors shrink-0"
+            >
+              + Create New Course
+            </button>
+          </div>
+
+          <!-- Recent Courses Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold text-slate-900">Recent Authored Courses</h2>
+              <button
+                onclick="switchInstructorTab('courses')"
+                class="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+              >
+                View all courses &rarr;
+              </button>
+            </div>
+
+            <div class="divide-y divide-slate-100">
+              ${
+                recentCourses.length === 0
+                  ? `<div class="py-8 text-center text-slate-400 text-xs">No courses authored yet. Click "Create Course" to get started!</div>`
+                  : recentCourses.map(c => `
+                    <div class="py-3.5 flex items-center justify-between gap-3 text-xs">
+                      <div>
+                        <h3 class="font-bold text-slate-900">${escapeHtml(c.title)}</h3>
+                        <p class="text-slate-500 mt-0.5">${escapeHtml(c.category?.name || 'General')} &bull; ${escapeHtml(c.difficulty || 'Beginner')}</p>
+                      </div>
+                      <span class="px-2.5 py-0.5 rounded-full font-bold text-[10px] ${
+                        c.status === 'PUBLISHED' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+                      }">
+                        ${c.status}
+                      </span>
+                    </div>
+                  `).join('')
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 2: MY COURSES & CURRICULUM
+    // =========================================================================
+    async function loadMyCourses() {
+      try {
+        const res = await api.instructor.getCourses();
+        if (res?.data) {
+          state.courses = res.data;
+        }
+      } catch (err) {
+        console.warn('Could not load instructor courses:', err);
+      }
+    }
+
+    function renderCoursesTab() {
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900 tracking-tight">My Authored Courses (${state.courses.length})</h2>
+              <p class="text-xs text-slate-500">Edit course details, build curriculum revisions, and submit for admin approval</p>
+            </div>
+            <button
+              onclick="openCreateCourseModal()"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Create Course</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${
+              state.courses.length === 0
+                ? `<div class="col-span-2 bg-white rounded-3xl p-12 text-center border border-slate-200">
+                     <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                       <i data-lucide="book-open" class="w-6 h-6"></i>
+                     </div>
+                     <h3 class="font-bold text-slate-900">No Courses Authored Yet</h3>
+                     <p class="text-xs text-slate-500 mt-1">Click "+ Create Course" above to build your first course curriculum.</p>
+                   </div>`
+                : state.courses.map(course => `
+                  <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between gap-4">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700">
+                          ${escapeHtml(course.category?.name || 'General')}
+                        </span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          course.status === 'PUBLISHED' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                        }">
+                          ${course.status}
+                        </span>
+                      </div>
+
+                      <h3 class="text-base font-bold text-slate-900 leading-snug">${escapeHtml(course.title)}</h3>
+                      <p class="text-xs text-slate-500 mt-1 line-clamp-2">${escapeHtml(course.description || '')}</p>
+                      
+                      <div class="mt-3 flex items-center gap-2 text-xs text-slate-400">
+                        <span class="font-medium text-slate-600">${course.difficulty || 'Beginner'}</span>
+                        <span>&bull;</span>
+                        <span>Created ${formatDate(course.createdAt)}</span>
+                      </div>
+                    </div>
+
+                    <!-- Action Buttons Strip -->
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <button
+                        onclick="openRevisionModal('${course.id}')"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors"
+                      >
+                        <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+                        <span>Curriculum Revisions</span>
+                      </button>
+
+                      <div class="flex items-center gap-1.5">
+                        <button
+                          onclick="openEditCourseModal('${course.id}')"
+                          class="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs transition-colors"
+                          title="Edit Course Metadata"
+                        >
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button
+                          onclick="handleDeleteCourse('${course.id}')"
+                          class="p-2 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs transition-colors"
+                          title="Delete Course"
+                        >
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `).join('')
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 3: ENROLLED STUDENTS
+    // =========================================================================
+    async function loadStudents() {
+      try {
+        const res = await api.instructor.getStudents({ limit: 50 });
+        if (res?.data) {
+          state.students = res.data;
+          document.getElementById('tab-badge-students').textContent = state.students.length;
+        }
+      } catch (err) {
+        console.warn('Could not load students:', err);
+      }
+    }
+
+    function renderStudentsTab() {
+      return `
+        <div class="space-y-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 tracking-tight">Enrolled Learners (${state.students.length})</h2>
+            <p class="text-xs text-slate-500">Students actively enrolled in courses taught by you</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
+                  <tr>
+                    <th class="py-3 px-4">Student Name</th>
+                    <th class="py-3 px-4">Email Address</th>
+                    <th class="py-3 px-4">Account Status</th>
+                    <th class="py-3 px-4">Enrolled Since</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${
+                    state.students.length === 0
+                      ? `<tr><td colspan="4" class="p-8 text-center text-slate-400">No students enrolled yet.</td></tr>`
+                      : state.students.map(s => `
+                        <tr class="hover:bg-slate-50/60">
+                          <td class="py-3 px-4 font-bold text-slate-900">
+                            ${escapeHtml(s.name)}
+                          </td>
+                          <td class="py-3 px-4 text-slate-500 font-mono">
+                            ${escapeHtml(s.email)}
+                          </td>
+                          <td class="py-3 px-4">
+                            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                              s.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                            }">
+                              <span class="w-1.5 h-1.5 rounded-full ${s.isActive ? 'bg-emerald-500' : 'bg-rose-500'}"></span>
+                              ${s.isActive ? 'Active' : 'Deactivated'}
+                            </span>
+                          </td>
+                          <td class="py-3 px-4 text-slate-500 font-mono">
+                            ${formatDate(s.createdAt)}
+                          </td>
+                        </tr>
+                      `).join('')
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 4: INSTRUCTOR PROFILE & EXPERTISE
+    // =========================================================================
+    async function loadProfile() {
+      try {
+        const res = await api.profile.getProfile();
+        if (res?.data) {
+          state.profile = res.data;
+        }
+      } catch (err) {
+        console.warn('Could not load profile:', err);
+      }
+    }
+
+    function renderProfileTab() {
+      const p = state.profile;
+      const initials = getInitials(p.user?.name);
+
+      return `
+        <div class="max-w-2xl space-y-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 tracking-tight">Instructor Profile &amp; Credentials</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Manage your academic bio, teaching expertise, and security</p>
+          </div>
+
+          <form onsubmit="handleSaveInstructorProfile(event)" class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-5">
+            <div class="flex items-center gap-4 pb-5 border-b border-slate-100">
+              <div class="w-16 h-16 rounded-2xl bg-indigo-600 text-white text-xl font-bold flex items-center justify-center shrink-0">
+                ${initials || 'IN'}
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-900">${escapeHtml(p.user?.name || 'Instructor')}</h3>
+                <p class="text-xs text-slate-500">${escapeHtml(p.user?.email || '')} &bull; Verified Faculty</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                <input
+                  id="inst-name-input"
+                  type="text"
+                  required
+                  value="${escapeHtml(p.user?.name || '')}"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Years of Experience</label>
+                <input
+                  id="inst-exp-input"
+                  type="number"
+                  min="0"
+                  value="${p.experience ?? 5}"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Area of Expertise &amp; Research</label>
+              <input
+                id="inst-expertise-input"
+                type="text"
+                value="${escapeHtml(p.expertise || '')}"
+                placeholder="e.g. Distributed Cloud Systems &amp; Software Architecture"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Faculty Bio</label>
+              <textarea
+                id="inst-bio-input"
+                rows="3"
+                placeholder="Share your teaching philosophy, background, and academic credentials..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              >${escapeHtml(p.bio || '')}</textarea>
+            </div>
+
+            <div class="flex justify-end pt-2">
+              <button
+                type="submit"
+                id="inst-save-btn"
+                class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-2xs transition-colors"
+              >
+                Save Profile
+              </button>
+            </div>
+          </form>
+
+          <!-- Password change -->
+          <form onsubmit="handleInstructorChangePassword(event)" class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
+            <h3 class="text-base font-bold text-slate-900">Security &amp; Password</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Current Password</label>
+                <input
+                  id="inst-curr-pass"
+                  type="password"
+                  required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">New Password (min 8 chars)</label>
+                <input
+                  id="inst-new-pass"
+                  type="password"
+                  required
+                  minlength="8"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                />
+              </div>
+            </div>
+            <div class="flex justify-end pt-2">
+              <button
+                type="submit"
+                class="px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
+              >
+                Update Password
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODAL OPERATIONS & API HANDLERS
+    // =========================================================================
+    window.openCreateCourseModal = () => {
+      document.getElementById('create-course-modal').classList.remove('hidden');
+      document.getElementById('create-course-modal').classList.add('flex');
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.closeCreateCourseModal = () => {
+      document.getElementById('create-course-modal').classList.add('hidden');
+      document.getElementById('create-course-modal').classList.remove('flex');
+    };
+
+    window.handleCreateCourse = async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('course-title-input').value.trim();
+      const categoryId = document.getElementById('course-category-select').value;
+      const difficulty = document.getElementById('course-difficulty-select').value;
+      const description = document.getElementById('course-desc-input').value.trim();
+      const btn = document.getElementById('create-course-submit-btn');
+
+      btn.disabled = true;
+      btn.textContent = 'Creating...';
+
+      try {
+        await api.instructor.createCourse({ title, categoryId, difficulty, description });
+        showToast(`Course "${title}" created successfully!`);
+        closeCreateCourseModal();
+        await loadDashboardStats();
+        switchInstructorTab('courses');
+      } catch (err) {
+        showToast(err.message || 'Could not create course', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Course';
+      }
+    };
+
+    window.openEditCourseModal = (courseId) => {
+      const course = state.courses.find(c => c.id === courseId);
+      if (!course) return;
+
+      document.getElementById('edit-course-id').value = course.id;
+      document.getElementById('edit-title-input').value = course.title || '';
+      document.getElementById('edit-desc-input').value = course.description || '';
+      document.getElementById('edit-difficulty-select').value = course.difficulty || 'BEGINNER';
+      if (course.categoryId) {
+        document.getElementById('edit-category-select').value = course.categoryId;
+      }
+
+      document.getElementById('edit-course-modal').classList.remove('hidden');
+      document.getElementById('edit-course-modal').classList.add('flex');
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.closeEditCourseModal = () => {
+      document.getElementById('edit-course-modal').classList.add('hidden');
+      document.getElementById('edit-course-modal').classList.remove('flex');
+    };
+
+    window.handleEditCourse = async (e) => {
+      e.preventDefault();
+      const courseId = document.getElementById('edit-course-id').value;
+      const title = document.getElementById('edit-title-input').value.trim();
+      const description = document.getElementById('edit-desc-input').value.trim();
+      const categoryId = document.getElementById('edit-category-select').value;
+      const difficulty = document.getElementById('edit-difficulty-select').value;
+      const btn = document.getElementById('edit-course-submit-btn');
+
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        await api.instructor.updateCourse(courseId, { title, description, categoryId, difficulty });
+        showToast('Course updated successfully!');
+        closeEditCourseModal();
+        await loadMyCourses();
+        if (state.activeTab === 'courses') switchInstructorTab('courses');
+      } catch (err) {
+        showToast(err.message || 'Could not update course', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Changes';
+      }
+    };
+
+    window.handleDeleteCourse = async (courseId) => {
+      if (!confirm('Are you sure you want to delete this course? This action cannot be undone.')) return;
+      try {
+        await api.instructor.deleteCourse(courseId);
+        showToast('Course deleted successfully');
+        await loadDashboardStats();
+        if (state.activeTab === 'courses') switchInstructorTab('courses');
+      } catch (err) {
+        showToast(err.message || 'Could not delete course', 'error');
+      }
+    };
+
+    // Revision / Curriculum Builder
+    window.openRevisionModal = async (courseId) => {
+      state.activeRevisionCourseId = courseId;
+      const modal = document.getElementById('revision-modal');
+      const body = document.getElementById('revision-modal-body');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      body.innerHTML = `
+        <div class="flex items-center justify-center p-12 text-slate-400">
+          <div class="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+        </div>
+      `;
+
+      try {
+        const [courseRes, revsRes] = await Promise.all([
+          api.instructor.getCourseDetails(courseId),
+          api.instructor.getRevisions(courseId)
+        ]);
+
+        const course = courseRes?.data || state.courses.find(c => c.id === courseId) || {};
+        state.activeCourse = course;
+
+        const revisions = revsRes?.data || [];
+        // Prioritize DRAFT or PENDING, otherwise latest revision
+        const activeRev = revisions.find(r => r.status === 'DRAFT') ||
+                          revisions.find(r => r.status === 'PENDING') ||
+                          revisions[0] || null;
+        state.activeRevision = activeRev;
+
+        // Build working snapshot
+        if (activeRev?.contentSnapshot && typeof activeRev.contentSnapshot === 'object') {
+          state.editingSnapshot = JSON.parse(JSON.stringify(activeRev.contentSnapshot));
+        } else {
+          state.editingSnapshot = {
+            title: course.title || 'Course Curriculum',
+            description: course.description || '',
+            categoryId: course.categoryId,
+            difficulty: course.difficulty || 'BEGINNER',
+            thumbnailAssetId: null,
+            modules: (course.modules || []).map((m, mIdx) => ({
+              clientId: m.id || ('mod-' + Date.now() + '-' + mIdx),
+              title: m.title || `Section ${mIdx + 1}`,
+              description: m.description || '',
+              position: m.position || (mIdx + 1),
+              lessons: (m.lessons || []).map((l, lIdx) => {
+                const lessonItem = {
+                  clientId: l.id || ('les-' + Date.now() + '-' + lIdx),
+                  title: l.title || `Lesson ${lIdx + 1}`,
+                  description: l.description || '',
+                  position: l.position || (lIdx + 1),
+                  duration: Number(l.duration) || 10,
+                  materials: (l.materials || []).map(mat => ({
+                    assetId: mat.assetId || mat.id,
+                    title: mat.title
+                  }))
+                };
+                if (l.videoUrl && l.videoType === 'YOUTUBE') {
+                  lessonItem.video = { type: 'YOUTUBE', url: l.videoUrl };
+                }
+                return lessonItem;
+              })
+            }))
+          };
+        }
+
+        renderRevisionModalContent();
+      } catch (err) {
+        body.innerHTML = `<div class="p-6 text-center text-rose-500 text-xs">${escapeHtml(err.message || 'Could not load curriculum revision')}</div>`;
+      }
+
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.renderRevisionModalContent = () => {
+      const body = document.getElementById('revision-modal-body');
+      const activeRev = state.activeRevision;
+      const snapshot = state.editingSnapshot || {};
+      const course = state.activeCourse || {};
+      const isDraft = activeRev?.status === 'DRAFT';
+      const modules = snapshot.modules || [];
+
+      // Calculate totals
+      const totalModules = modules.length;
+      const totalLessons = modules.reduce((sum, m) => sum + (m.lessons ? m.lessons.length : 0), 0);
+      const totalDuration = modules.reduce((sum, m) => sum + (m.lessons ? m.lessons.reduce((lSum, l) => lSum + (Number(l.duration) || 0), 0) : 0), 0);
+
+      const statusBadge = !activeRev
+        ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">PUBLISHED (INITIAL VERSION)</span>`
+        : activeRev.status === 'APPROVED'
+        ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5"><i data-lucide="check-circle" class="w-3.5 h-3.5"></i> APPROVED (LIVE CURRICULUM)</span>`
+        : activeRev.status === 'PENDING'
+        ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5"></i> PENDING ADMIN REVIEW</span>`
+        : activeRev.status === 'DRAFT'
+        ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center gap-1.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> DRAFT (EDITABLE)</span>`
+        : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">REJECTED</span>`;
+
+      body.innerHTML = `
+        <div class="space-y-6">
+          <!-- Top Status and Actions Banner -->
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/90 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                ${statusBadge}
+                <span class="text-xs text-slate-500">
+                  ${activeRev ? `Last updated: ${formatDate(activeRev.updatedAt || activeRev.createdAt)}` : 'Live published version'}
+                </span>
+              </div>
+              <h4 class="text-base font-bold text-slate-900">${escapeHtml(course.title || snapshot.title || 'Course')}</h4>
+              <p class="text-xs text-slate-500">
+                ${escapeHtml(course.category?.name || 'Curriculum')} &bull; ${escapeHtml(course.difficulty || snapshot.difficulty || 'Beginner')}
+              </p>
+            </div>
+
+            <!-- Action Buttons Strip -->
+            <div class="flex items-center gap-2 flex-wrap">
+              ${
+                (!activeRev || activeRev.status === 'APPROVED' || activeRev.status === 'REJECTED')
+                  ? `<button
+                      onclick="handleCreateRevision('${course.id}')"
+                      class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
+                    >
+                      <i data-lucide="plus" class="w-4 h-4"></i>
+                      <span>Create New Draft Revision</span>
+                    </button>`
+                  : isDraft
+                  ? `
+                    <button
+                      onclick="handleAddModulePrompt()"
+                      class="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
+                      title="Add a new module/section to this course"
+                    >
+                      <i data-lucide="folder-plus" class="w-3.5 h-3.5 text-indigo-600"></i>
+                      <span>+ Add Section</span>
+                    </button>
+                    <button
+                      onclick="handleSaveRevisionDraft()"
+                      id="save-draft-btn"
+                      class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition-colors"
+                      title="Save modifications to server"
+                    >
+                      <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                      <span>Save Draft</span>
+                    </button>
+                    <button
+                      onclick="handleSubmitRevision('${course.id}', '${activeRev.id}')"
+                      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors"
+                    >
+                      <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                      <span>Submit for Review</span>
+                    </button>
+                  `
+                  : `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-semibold">
+                      <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                      Locked: Awaiting Admin Verification
+                    </span>`
+              }
+            </div>
+          </div>
+
+          <!-- Curriculum Summary Metrics Bar -->
+          <div class="flex items-center justify-between text-xs text-slate-600 px-1">
+            <div class="flex items-center gap-3">
+              <span class="font-bold text-slate-900">${totalModules} <span class="font-normal text-slate-500">Sections</span></span>
+              <span>&bull;</span>
+              <span class="font-bold text-slate-900">${totalLessons} <span class="font-normal text-slate-500">Lessons</span></span>
+              <span>&bull;</span>
+              <span class="font-bold text-slate-900">${totalDuration} mins <span class="font-normal text-slate-500">Total</span></span>
+            </div>
+            <button
+              onclick="toggleRawCurriculumView()"
+              class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold inline-flex items-center gap-1 transition-colors"
+            >
+              <i data-lucide="code" class="w-3.5 h-3.5"></i>
+              <span id="raw-toggle-text">Show Raw Data</span>
+            </button>
+          </div>
+
+          <!-- Visual Curriculum Tree -->
+          <div id="curriculum-tree-view" class="space-y-4">
+            ${
+              modules.length === 0
+                ? `
+                  <div class="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                      <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <h5 class="text-sm font-bold text-slate-900">Curriculum is Empty</h5>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                      ${isDraft ? 'Start building your course structure by adding your first section/module.' : 'This course has no modules created yet.'}
+                    </p>
+                    ${isDraft ? `
+                      <button
+                        onclick="handleAddModulePrompt()"
+                        class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors"
+                      >
+                        + Add First Section
+                      </button>
+                    ` : ''}
+                  </div>
+                `
+                : modules.map((mod, mIndex) => {
+                  const lessons = mod.lessons || [];
+                  return `
+                    <div class="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs">
+                      <!-- Section Header -->
+                      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200/70 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                            ${mIndex + 1}
+                          </span>
+                          <div class="min-w-0">
+                            <h5 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(mod.title || `Section ${mIndex + 1}`)}</h5>
+                            ${mod.description ? `<p class="text-[11px] text-slate-500 truncate">${escapeHtml(mod.description)}</p>` : ''}
+                          </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="px-2.5 py-0.5 rounded-full bg-slate-200/70 text-slate-700 font-semibold text-[11px]">
+                            ${lessons.length} ${lessons.length === 1 ? 'Lesson' : 'Lessons'}
+                          </span>
+                          ${isDraft ? `
+                            <button
+                              onclick="handleEditModulePrompt(${mIndex})"
+                              class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                              title="Rename Section"
+                            >
+                              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button
+                              onclick="handleDeleteModule(${mIndex})"
+                              class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                              title="Delete Section"
+                            >
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          ` : ''}
+                        </div>
+                      </div>
+
+                      <!-- Lessons List -->
+                      <div class="p-4 space-y-2.5 bg-white">
+                        ${
+                          lessons.length === 0
+                            ? `<div class="py-3 text-center text-xs text-slate-400">No lessons inside this section yet.</div>`
+                            : lessons.map((l, lIndex) => `
+                              <div class="p-3 rounded-xl border border-slate-200/80 hover:border-slate-300 bg-white transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="flex items-start gap-3 min-w-0">
+                                  <div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
+                                    <i data-lucide="${l.video ? 'play-circle' : 'file-text'}" class="w-4 h-4"></i>
+                                  </div>
+                                  <div class="min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                      <span class="text-xs font-bold text-slate-900">${mIndex + 1}.${lIndex + 1} ${escapeHtml(l.title)}</span>
+                                      ${l.duration ? `
+                                        <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-medium text-[10px] inline-flex items-center gap-1">
+                                          <i data-lucide="clock" class="w-3 h-3"></i>
+                                          ${l.duration} mins
+                                        </span>
+                                      ` : ''}
+                                      ${l.video?.url ? `
+                                        <a
+                                          href="${escapeHtml(l.video.url)}"
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-medium text-[10px] inline-flex items-center gap-1 hover:underline"
+                                        >
+                                          <i data-lucide="video" class="w-3 h-3"></i>
+                                          Video Lecture &nearr;
+                                        </a>
+                                      ` : ''}
+                                      ${(l.materials && l.materials.length > 0) ? `
+                                        <span class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 font-medium text-[10px] inline-flex items-center gap-1">
+                                          <i data-lucide="file-check" class="w-3 h-3"></i>
+                                          ${l.materials.length} Handout${l.materials.length > 1 ? 's' : ''}
+                                        </span>
+                                      ` : ''}
+                                    </div>
+                                    ${l.description ? `<p class="text-xs text-slate-500 mt-1 line-clamp-1">${escapeHtml(l.description)}</p>` : ''}
+                                  </div>
+                                </div>
+
+                                ${isDraft ? `
+                                  <div class="flex items-center gap-1 shrink-0 self-end sm:self-auto">
+                                    <button
+                                      onclick="handleEditLessonModal(${mIndex}, ${lIndex})"
+                                      class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                                      title="Edit Lesson"
+                                    >
+                                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button
+                                      onclick="handleDeleteLesson(${mIndex}, ${lIndex})"
+                                      class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                                      title="Delete Lesson"
+                                    >
+                                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                  </div>
+                                ` : ''}
+                              </div>
+                            `).join('')
+                        }
+
+                        ${isDraft ? `
+                          <div class="pt-1">
+                            <button
+                              onclick="handleAddLessonModal(${mIndex})"
+                              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-indigo-300 text-indigo-600 hover:bg-indigo-50 text-xs font-semibold transition-colors"
+                            >
+                              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                              <span>Add Lesson to this Section</span>
+                            </button>
+                          </div>
+                        ` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')
+            }
+          </div>
+
+          <!-- Raw JSON View (Hidden by default, toggleable for developers/inspectors) -->
+          <div id="curriculum-raw-json" class="hidden space-y-2 p-4 rounded-2xl bg-slate-900 text-slate-100 font-mono text-xs overflow-x-auto">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-800 text-[11px] text-slate-400">
+              <span>Underlying Content Snapshot Data</span>
+              <span>JSON format</span>
+            </div>
+            <pre class="overflow-y-auto max-h-64">${escapeHtml(JSON.stringify(snapshot, null, 2))}</pre>
+          </div>
+        </div>
+      `;
+
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.toggleRawCurriculumView = () => {
+      const rawDiv = document.getElementById('curriculum-raw-json');
+      const toggleText = document.getElementById('raw-toggle-text');
+      if (!rawDiv) return;
+      const isHidden = rawDiv.classList.contains('hidden');
+      if (isHidden) {
+        rawDiv.classList.remove('hidden');
+        if (toggleText) toggleText.textContent = 'Hide Raw Data';
+      } else {
+        rawDiv.classList.add('hidden');
+        if (toggleText) toggleText.textContent = 'Show Raw Data';
+      }
+    };
+
+    window.handleAddModulePrompt = () => {
+      const title = prompt('Enter the title for the new section/module:');
+      if (!title || !title.trim()) return;
+
+      if (!state.editingSnapshot.modules) state.editingSnapshot.modules = [];
+      const newPos = state.editingSnapshot.modules.length + 1;
+      state.editingSnapshot.modules.push({
+        clientId: crypto.randomUUID ? crypto.randomUUID() : ('mod-' + Date.now()),
+        title: title.trim(),
+        description: '',
+        position: newPos,
+        lessons: []
+      });
+
+      renderRevisionModalContent();
+      showToast('Section added to draft! Click "Save Draft" when finished.');
+    };
+
+    window.handleEditModulePrompt = (mIndex) => {
+      const current = state.editingSnapshot.modules[mIndex];
+      if (!current) return;
+      const newTitle = prompt('Edit section title:', current.title);
+      if (newTitle && newTitle.trim()) {
+        current.title = newTitle.trim();
+        renderRevisionModalContent();
+      }
+    };
+
+    window.handleDeleteModule = (mIndex) => {
+      if (!confirm('Are you sure you want to delete this section and all its lessons?')) return;
+      state.editingSnapshot.modules.splice(mIndex, 1);
+      // Re-index positions
+      state.editingSnapshot.modules.forEach((m, idx) => { m.position = idx + 1; });
+      renderRevisionModalContent();
+    };
+
+    window.handleAddLessonModal = (mIndex) => {
+      const mod = state.editingSnapshot.modules[mIndex];
+      if (!mod) return;
+
+      document.getElementById('lesson-editor-title').textContent = 'Add Lesson';
+      document.getElementById('lesson-editor-module-label').textContent = `Adding to: ${mod.title || `Section ${mIndex + 1}`}`;
+      document.getElementById('lesson-module-index').value = mIndex;
+      document.getElementById('lesson-item-index').value = '';
+      document.getElementById('lesson-title-input').value = '';
+      document.getElementById('lesson-duration-input').value = '10';
+      document.getElementById('lesson-description-input').value = '';
+      document.getElementById('lesson-video-url-input').value = '';
+      document.getElementById('lesson-video-asset-id').value = '';
+
+      // Reset video source to YouTube
+      document.getElementById('video-source-youtube').checked = true;
+      toggleVideoSourceUI();
+
+      // Clear materials list
+      document.getElementById('existing-materials-list').innerHTML = '';
+      state.lessonPendingMaterials = [];
+
+      // Reset PDF section
+      document.getElementById('pdf-title-input').value = '';
+      document.getElementById('pdf-file-label').textContent = 'Choose PDF file';
+      document.getElementById('lesson-pdf-file-input').value = '';
+
+      const modal = document.getElementById('lesson-editor-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.handleEditLessonModal = (mIndex, lIndex) => {
+      const mod = state.editingSnapshot.modules[mIndex];
+      const lesson = mod?.lessons?.[lIndex];
+      if (!lesson) return;
+
+      document.getElementById('lesson-editor-title').textContent = 'Edit Lesson';
+      document.getElementById('lesson-editor-module-label').textContent = `Editing in: ${mod.title || `Section ${mIndex + 1}`}`;
+      document.getElementById('lesson-module-index').value = mIndex;
+      document.getElementById('lesson-item-index').value = lIndex;
+      document.getElementById('lesson-title-input').value = lesson.title || '';
+      document.getElementById('lesson-duration-input').value = lesson.duration || 10;
+      document.getElementById('lesson-description-input').value = lesson.description || '';
+
+      // Set video source
+      if (lesson.video?.type === 'UPLOAD') {
+        document.getElementById('video-source-upload').checked = true;
+        document.getElementById('lesson-video-asset-id').value = lesson.video.assetId || '';
+        document.getElementById('lesson-video-url-input').value = '';
+      } else {
+        document.getElementById('video-source-youtube').checked = true;
+        document.getElementById('lesson-video-url-input').value = lesson.video?.url || '';
+        document.getElementById('lesson-video-asset-id').value = '';
+      }
+      toggleVideoSourceUI();
+
+      // Show existing materials
+      state.lessonPendingMaterials = lesson.materials ? JSON.parse(JSON.stringify(lesson.materials)) : [];
+      renderExistingMaterialsList();
+
+      document.getElementById('pdf-title-input').value = '';
+      document.getElementById('pdf-file-label').textContent = 'Choose PDF file';
+      document.getElementById('lesson-pdf-file-input').value = '';
+
+      const modal = document.getElementById('lesson-editor-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.toggleVideoSourceUI = () => {
+      const isYoutube = document.getElementById('video-source-youtube')?.checked;
+      const youtubePanel = document.getElementById('video-youtube-panel');
+      const uploadPanel = document.getElementById('video-upload-panel');
+      if (youtubePanel) youtubePanel.classList.toggle('hidden', !isYoutube);
+      if (uploadPanel) uploadPanel.classList.toggle('hidden', isYoutube);
+    };
+
+    window.handleVideoFileSelected = async (input) => {
+      const file = input.files?.[0];
+      if (!file) return;
+
+      const statusDiv = document.getElementById('video-upload-status');
+      const statusText = document.getElementById('video-upload-status-text');
+      const assetInput = document.getElementById('lesson-video-asset-id');
+
+      statusDiv.classList.remove('hidden');
+      statusText.textContent = `Uploading "${file.name}" (${(file.size / 1024 / 1024).toFixed(1)} MB)...`;
+      assetInput.value = '';
+
+      try {
+        const res = await api.instructor.uploadVideo(file);
+        const asset = res?.data;
+        if (!asset?.id) throw new Error('Upload failed — no asset ID returned');
+        assetInput.value = asset.id;
+        statusText.textContent = `✓ Uploaded: ${asset.originalFilename || file.name}`;
+        document.getElementById('video-upload-spinner').classList.add('hidden');
+        showToast('Video uploaded successfully!');
+      } catch (err) {
+        statusText.textContent = `✗ Upload failed: ${err.message || 'Server error'}`;
+        document.getElementById('video-upload-spinner').classList.add('hidden');
+        showToast(err.message || 'Video upload failed', 'error');
+      }
+    };
+
+    window.handlePdfUpload = async () => {
+      const fileInput = document.getElementById('lesson-pdf-file-input');
+      const title = document.getElementById('pdf-title-input').value.trim();
+      const file = fileInput.files?.[0];
+
+      if (!title) { showToast('Please enter a title for this handout', 'error'); return; }
+      if (!file) { showToast('Please select a PDF file first', 'error'); return; }
+
+      const statusDiv = document.getElementById('pdf-upload-status');
+      const statusText = document.getElementById('pdf-upload-status-text');
+      const btn = document.getElementById('pdf-upload-btn');
+
+      statusDiv.classList.remove('hidden');
+      statusText.textContent = `Uploading "${file.name}"...`;
+      btn.disabled = true;
+
+      try {
+        const res = await api.instructor.uploadMaterial(file, title);
+        const asset = res?.data;
+        if (!asset?.id) throw new Error('Upload failed — no asset ID returned');
+
+        if (!state.lessonPendingMaterials) state.lessonPendingMaterials = [];
+        state.lessonPendingMaterials.push({ assetId: asset.id, title });
+
+        renderExistingMaterialsList();
+
+        // Reset PDF form
+        document.getElementById('pdf-title-input').value = '';
+        document.getElementById('pdf-file-label').textContent = 'Choose PDF file';
+        fileInput.value = '';
+        statusDiv.classList.add('hidden');
+        showToast(`PDF "${title}" attached to lesson!`);
+      } catch (err) {
+        statusText.textContent = `✗ Upload failed: ${err.message || 'Server error'}`;
+        showToast(err.message || 'PDF upload failed', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.renderExistingMaterialsList = () => {
+      const container = document.getElementById('existing-materials-list');
+      if (!container) return;
+      const mats = state.lessonPendingMaterials || [];
+
+      if (mats.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = mats.map((mat, idx) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-purple-50 border border-purple-200/70 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="file-text" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
+            <span class="font-semibold text-slate-800 truncate">${escapeHtml(mat.title)}</span>
+          </div>
+          <button
+            type="button"
+            onclick="removePendingMaterial(${idx})"
+            class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0"
+            title="Remove"
+          >
+            <i data-lucide="x" class="w-3 h-3"></i>
+          </button>
+        </div>
+      `).join('');
+
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.removePendingMaterial = (idx) => {
+      if (!state.lessonPendingMaterials) return;
+      state.lessonPendingMaterials.splice(idx, 1);
+      renderExistingMaterialsList();
+    };
+
+    window.closeLessonEditorModal = () => {
+      const modal = document.getElementById('lesson-editor-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.handleSaveLesson = (e) => {
+      e.preventDefault();
+      const mIndex = Number(document.getElementById('lesson-module-index').value);
+      const lIndexStr = document.getElementById('lesson-item-index').value;
+      const isEditing = lIndexStr !== '';
+      const lIndex = Number(lIndexStr);
+
+      const title = document.getElementById('lesson-title-input').value.trim();
+      const duration = Number(document.getElementById('lesson-duration-input').value) || 0;
+      const description = document.getElementById('lesson-description-input').value.trim();
+      const isYoutube = document.getElementById('video-source-youtube')?.checked;
+      const videoUrl = document.getElementById('lesson-video-url-input').value.trim();
+      const videoAssetId = document.getElementById('lesson-video-asset-id').value.trim();
+
+      const mod = state.editingSnapshot.modules[mIndex];
+      if (!mod) return;
+      if (!mod.lessons) mod.lessons = [];
+
+      let lessonObj;
+      if (isEditing && mod.lessons[lIndex]) {
+        lessonObj = mod.lessons[lIndex];
+        lessonObj.title = title;
+        lessonObj.duration = duration;
+        lessonObj.description = description;
+      } else {
+        lessonObj = {
+          clientId: crypto.randomUUID ? crypto.randomUUID() : ('les-' + Date.now()),
+          title,
+          duration,
+          description,
+          position: mod.lessons.length + 1,
+          materials: []
+        };
+        mod.lessons.push(lessonObj);
+      }
+
+      // Handle video assignment
+      if (isYoutube && videoUrl) {
+        lessonObj.video = { type: 'YOUTUBE', url: videoUrl };
+      } else if (!isYoutube && videoAssetId) {
+        lessonObj.video = { type: 'UPLOAD', assetId: videoAssetId };
+      } else {
+        delete lessonObj.video;
+      }
+
+      // Attach uploaded PDFs
+      lessonObj.materials = state.lessonPendingMaterials ? [...state.lessonPendingMaterials] : (lessonObj.materials || []);
+
+      closeLessonEditorModal();
+      renderRevisionModalContent();
+      showToast('Lesson saved to draft! Click "Save Draft" to keep changes.');
+    };
+
+    window.handleDeleteLesson = (mIndex, lIndex) => {
+      if (!confirm('Are you sure you want to delete this lesson?')) return;
+      const mod = state.editingSnapshot.modules[mIndex];
+      if (!mod || !mod.lessons) return;
+      mod.lessons.splice(lIndex, 1);
+      mod.lessons.forEach((l, idx) => { l.position = idx + 1; });
+      renderRevisionModalContent();
+    };
+
+    window.handleSaveRevisionDraft = async () => {
+      const btn = document.getElementById('save-draft-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+      }
+
+      try {
+        await api.instructor.updateRevisionContent(
+          state.activeRevisionCourseId,
+          state.activeRevision.id,
+          state.editingSnapshot
+        );
+        showToast('Curriculum draft saved successfully!');
+      } catch (err) {
+        showToast(err.message || 'Could not save draft revision', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Save Draft';
+        }
+      }
+    };
+
+    window.closeRevisionModal = () => {
+      document.getElementById('revision-modal').classList.add('hidden');
+      document.getElementById('revision-modal').classList.remove('flex');
+    };
+
+    window.handleCreateRevision = async (courseId) => {
+      try {
+        await api.instructor.createRevision(courseId);
+        showToast('Draft revision created! You can now update modules & submit.');
+        await openRevisionModal(courseId);
+      } catch (err) {
+        showToast(err.message || 'Could not create revision', 'error');
+      }
+    };
+
+    window.handleSubmitRevision = async (courseId, revisionId) => {
+      if (!confirm('Submit this curriculum revision for Administrator approval? Once submitted, it cannot be edited until reviewed.')) return;
+      try {
+        await api.instructor.submitRevision(courseId, revisionId);
+        showToast('Revision submitted to Admin for review!');
+        await openRevisionModal(courseId);
+      } catch (err) {
+        showToast(err.message || 'Could not submit revision', 'error');
+      }
+    };
+
+    window.handleSaveInstructorProfile = async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('inst-name-input').value.trim();
+      const expertise = document.getElementById('inst-expertise-input').value.trim();
+      const experience = Number(document.getElementById('inst-exp-input').value) || 0;
+      const bio = document.getElementById('inst-bio-input').value.trim();
+      const btn = document.getElementById('inst-save-btn');
+
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        await api.profile.updateProfile({ name, expertise, experience, bio });
+        showToast('Instructor profile updated successfully!');
+        const user = auth.getUser();
+        if (user) {
+          user.name = name;
+          auth.setUser(user);
+          document.getElementById('instructor-name').textContent = name;
+        }
+      } catch (err) {
+        showToast(err.message || 'Could not update profile', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Profile';
+      }
+    };
+
+    window.handleInstructorChangePassword = async (e) => {
+      e.preventDefault();
+      const currentPassword = document.getElementById('inst-curr-pass').value;
+      const newPassword = document.getElementById('inst-new-pass').value;
+
+      try {
+        await api.auth.changePassword({ currentPassword, newPassword });
+        document.getElementById('inst-curr-pass').value = '';
+        document.getElementById('inst-new-pass').value = '';
+        showToast('Password updated successfully!');
+      } catch (err) {
+        showToast(err.message || 'Could not update password', 'error');
+      }
+    };
+  </script>
+</body>
+</html>

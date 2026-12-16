@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Portal &amp; Learning Classroom - E-Learning Platform</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="../css/custom.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- Main Application Shell -->
+  <div class="min-h-screen flex flex-col">
+
+    <!-- FULL-WIDTH TOP HEADER -->
+    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-2xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+        <!-- Left: Mobile Menu Trigger + Greeting -->
+        <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+          <button
+            id="mobile-menu-btn"
+            aria-label="Open Navigation Menu"
+            class="lg:hidden p-2.5 -ml-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+          >
+            <i data-lucide="menu" class="w-6 h-6"></i>
+          </button>
+
+          <button
+            id="header-home-btn"
+            class="hidden sm:flex w-11 h-11 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white items-center justify-center shadow-sm shrink-0 transition-colors"
+            title="Go to Enrolled Courses"
+          >
+            <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+          </button>
+
+          <div class="min-w-0">
+            <h1 id="header-greeting" class="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight truncate">
+              Welcome, Student
+            </h1>
+            <p id="header-date" class="text-xs sm:text-sm text-slate-500 truncate">
+              Loading academic calendar...
+            </p>
+          </div>
+        </div>
+
+        <!-- Right: Student Profile Pill -->
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            id="header-profile-pill"
+            class="flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full border border-slate-200 bg-slate-50/80 hover:bg-slate-100 transition-colors"
+          >
+            <div id="header-avatar" class="w-8 h-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center overflow-hidden">
+              ST
+            </div>
+            <span id="header-short-name" class="hidden sm:inline text-sm font-medium text-slate-700">Student</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- BODY LAYOUT: LEFT SIDEBAR + RIGHT MAIN CONTENT -->
+    <div class="flex-1 max-w-7xl w-full mx-auto flex">
+
+      <!-- DESKTOP LEFT SIDEBAR -->
+      <aside id="desktop-sidebar" class="hidden lg:flex lg:w-68 xl:w-72 shrink-0 flex-col justify-between bg-white border-r border-slate-200 min-h-[calc(100vh-5rem)] p-4 select-none">
+        <!-- Top Navigation Group -->
+        <nav aria-label="Primary Navigation" class="space-y-1.5">
+          <div class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Learning Menu
+          </div>
+
+          <button
+            data-nav="all-courses"
+            class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all"
+          >
+            <span class="flex items-center gap-3">
+              <i data-lucide="compass" class="w-5 h-5"></i>
+              <span>All Courses</span>
+            </span>
+            <span id="badge-all-count" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">0</span>
+          </button>
+
+          <button
+            data-nav="enrolled"
+            class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all"
+          >
+            <span class="flex items-center gap-3">
+              <i data-lucide="book-open" class="w-5 h-5"></i>
+              <span>Enrolled Courses</span>
+            </span>
+            <span id="badge-enrolled-count" class="text-xs px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">0</span>
+          </button>
+
+          <button
+            data-nav="progress"
+            class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all"
+          >
+            <span class="flex items-center gap-3">
+              <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+              <span>Learning Progress</span>
+            </span>
+          </button>
+        </nav>
+
+        <!-- Vertical Spacer -->
+        <div class="flex-1 min-h-[4rem]"></div>
+
+        <!-- Bottom Account Navigation Group -->
+        <div class="pt-4 border-t border-slate-200/80 space-y-1.5">
+          <div class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Account
+          </div>
+
+          <button
+            data-nav="profile"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all"
+          >
+            <i data-lucide="user-circle" class="w-5 h-5"></i>
+            <span>Profile &amp; Settings</span>
+          </button>
+
+          <button
+            id="logout-btn"
+            class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors"
+          >
+            <i data-lucide="log-out" class="w-5 h-5"></i>
+            <span>Log out</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- MOBILE SIDEBAR DRAWER -->
+      <div id="mobile-drawer" class="fixed inset-0 z-50 hidden lg:hidden">
+        <!-- Backdrop -->
+        <div id="mobile-drawer-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"></div>
+
+        <!-- Drawer Panel -->
+        <div class="relative w-72 max-w-[82vw] h-full bg-white shadow-2xl flex flex-col justify-between p-4 z-10">
+          <div>
+            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+                  <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                </div>
+                <span class="font-bold text-slate-900">Student Portal</span>
+              </div>
+              <button id="mobile-drawer-close" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <nav class="space-y-1.5">
+              <button
+                data-nav="all-courses"
+                class="nav-item mobile-nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all"
+              >
+                <span class="flex items-center gap-3">
+                  <i data-lucide="compass" class="w-5 h-5"></i>
+                  <span>All Courses</span>
+                </span>
+              </button>
+
+              <button
+                data-nav="enrolled"
+                class="nav-item mobile-nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all"
+              >
+                <span class="flex items-center gap-3">
+                  <i data-lucide="book-open" class="w-5 h-5"></i>
+                  <span>Enrolled Courses</span>
+                </span>
+              </button>
+
+              <button
+                data-nav="progress"
+                class="nav-item mobile-nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all"
+              >
+                <span class="flex items-center gap-3">
+                  <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                  <span>Learning Progress</span>
+                </span>
+              </button>
+            </nav>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200 space-y-1.5">
+            <button
+              data-nav="profile"
+              class="nav-item mobile-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all"
+            >
+              <i data-lucide="user-circle" class="w-5 h-5"></i>
+              <span>Profile &amp; Settings</span>
+            </button>
+
+            <button
+              id="mobile-logout-btn"
+              class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors"
+            >
+              <i data-lucide="log-out" class="w-5 h-5"></i>
+              <span>Log out</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT MAIN WORKSPACE PANEL -->
+      <main id="main-content" class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 fade-in">
+        <!-- Rendered dynamically by student.js -->
+        <div class="flex items-center justify-center min-h-[50vh]">
+          <div class="flex flex-col items-center gap-3 text-slate-400">
+            <div class="w-10 h-10 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-sm font-medium">Connecting to courses...</p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE IN-APP PDF READER MODAL -->
+  <div id="pdf-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6">
+    <div id="pdf-modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden z-10 fade-in">
+      <!-- PDF Viewer Top Toolbar -->
+      <div class="px-4 sm:px-6 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-300 flex items-center justify-center shrink-0">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 id="pdf-modal-title" class="text-sm sm:text-base font-bold truncate">Document.pdf</h3>
+            <p id="pdf-modal-meta" class="text-xs text-slate-400 truncate">PDF Learning Handout</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="pdf-modal-download-btn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors"
+          >
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Download PDF</span>
+          </button>
+          <button
+            id="pdf-modal-close-btn"
+            class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+            aria-label="Close PDF Reader"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Document Canvas / Viewer -->
+      <div class="flex-1 overflow-y-auto bg-slate-200/80 p-4 sm:p-8">
+        <div id="pdf-modal-body" class="max-w-2xl mx-auto bg-white rounded-xl shadow-md border border-slate-200 p-6 sm:p-10 space-y-6 text-slate-800">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COURSE OVERVIEW MODAL (For Previewing Syllabus Before Enrolling) -->
+  <div id="course-overview-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6">
+    <div id="course-overview-modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+    <div id="course-overview-modal-card" class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden z-10 fade-in">
+      <!-- Dynamic Course Overview Content Rendered by JS -->
+    </div>
+  </div>
+
+  <!-- LOG OUT CONFIRMATION MODAL -->
+  <div id="logout-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="logout-modal-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 z-10 text-center fade-in">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="log-out" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900">Sign Out of Portal?</h3>
+      <p class="text-sm text-slate-500 mt-1.5">
+        Your course progress, notes, and activity are saved in the database.
+      </p>
+      <div class="flex items-center gap-3 mt-6">
+        <button
+          id="logout-modal-cancel"
+          class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          id="logout-modal-confirm"
+          class="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition-colors"
+        >
+          Log out
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION BANNER -->
+  <div
+    id="toast"
+    class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg fade-in"
+  >
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-message">Action completed</span>
+  </div>
+
+  <!-- Module Script -->
+  <script type="module" src="../js/student.js"></script>
+</body>
+</html>

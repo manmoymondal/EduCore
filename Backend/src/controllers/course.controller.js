@@ -45,6 +45,13 @@ const sendError = (res, status, message) => {
     });
 };
 
+const serialize = (data) =>
+    JSON.parse(
+        JSON.stringify(data, (_, value) =>
+            typeof value === "bigint" ? Number(value) : value
+        )
+    );
+
 // ==========================================
 // 1. BROWSE PUBLISHED COURSES
 // GET /api/v1/courses
@@ -144,7 +151,7 @@ export const getAllPublishedCourses = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Published courses retrieved successfully",
-            data: courses,
+            data: serialize(courses),
             pagination: {
                 page,
                 limit,
@@ -247,7 +254,7 @@ export const createCourse = async (req, res) => {
         return res.status(201).json({
             success: true,
             message: "Course created successfully",
-            data: course
+            data: serialize(course)
         });
 
     } catch (error) {
@@ -316,7 +323,20 @@ export const getPublishedCourseById = async (req, res) => {
                                 title: true,
                                 description: true,
                                 duration: true,
-                                position: true
+                                position: true,
+                                videoType: true,
+                                videoUrl: true,
+                                materials: {
+                                    orderBy: { createdAt: "asc" },
+                                    select: {
+                                        id: true,
+                                        title: true,
+                                        fileUrl: true,
+                                        originalFilename: true,
+                                        fileSize: true,
+                                        mimeType: true
+                                    }
+                                }
                             }
                         }
                     }
@@ -340,7 +360,7 @@ export const getPublishedCourseById = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Course retrieved successfully",
-            data: course
+            data: serialize(course)
         });
 
     } catch (error) {
@@ -497,7 +517,7 @@ export const updateCourse = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Course updated successfully",
-            data: course
+            data: serialize(course)
         });
 
     } catch (error) {
@@ -619,7 +639,7 @@ export const getMyCourses = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Your courses retrieved successfully",
-            data: courses,
+            data: serialize(courses),
             pagination: {
                 page,
                 limit,
@@ -709,10 +729,10 @@ export const getMyCourseDetails = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Your course details retrieved successfully",
-            data: {
+            data: serialize({
                 ...courseData,
                 latestRevision
-            }
+            })
         });
 
     } catch (error) {
@@ -760,7 +780,20 @@ export const getCourseCurriculum = async (req, res) => {
                                 title: true,
                                 description: true,
                                 position: true,
-                                duration: true
+                                duration: true,
+                                videoType: true,
+                                videoUrl: true,
+                                materials: {
+                                    orderBy: { createdAt: "asc" },
+                                    select: {
+                                        id: true,
+                                        title: true,
+                                        fileUrl: true,
+                                        originalFilename: true,
+                                        fileSize: true,
+                                        mimeType: true
+                                    }
+                                }
                             }
                         }
                     }
@@ -775,7 +808,7 @@ export const getCourseCurriculum = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Course curriculum retrieved successfully",
-            data: course.modules
+            data: serialize(course.modules)
         });
 
     } catch (error) {
@@ -950,7 +983,7 @@ export const getAllCoursesForAdmin = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Courses retrieved successfully",
-            data: courses,
+            data: serialize(courses),
             pagination: {
                 page,
                 limit,

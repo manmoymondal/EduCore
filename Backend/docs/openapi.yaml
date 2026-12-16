@@ -1,5 +1,3 @@
-
-
 openapi: 3.0.3
 
 info:
@@ -562,39 +560,6 @@ paths:
                 $ref: '#/components/schemas/CourseListResponse'
         '403':
           $ref: '#/components/responses/Forbidden'
-
-  /admin/courses/{courseId}/publish:
-    patch:
-      tags: [Courses]
-      summary: Publish an approved course
-      description: >
-        ADMIN only. Publishes a DRAFT course when its latest submitted
-        revision has been approved. Unsubmitted drafts, pending revisions,
-        and rejected latest revisions cannot be published.
-      x-roles: [ADMIN]
-      parameters:
-        - $ref: '#/components/parameters/CourseId'
-      responses:
-        '200':
-          description: Course published successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CourseResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          description: Course is not a draft or its latest submitted revision is not approved
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
 
   # ==========================================
   # COURSE REVISIONS
@@ -2229,34 +2194,7 @@ components:
             recentCourses:
               type: array
               items:
-                $ref: '#/components/schemas/DashboardEnrollment'
-
-    DashboardEnrollment:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        course:
-          $ref: '#/components/schemas/Course'
-        status:
-          $ref: '#/components/schemas/EnrollmentStatus'
-        enrolledAt:
-          type: string
-          format: date-time
-        cancelledAt:
-          type: string
-          format: date-time
-          nullable: true
-        progress:
-          type: object
-          properties:
-            totalLessons:
-              type: integer
-            completedLessons:
-              type: integer
-            progressPercentage:
-              type: number
+                $ref: '#/components/schemas/Enrollment'
 
     InstructorDashboardResponse:
       type: object
