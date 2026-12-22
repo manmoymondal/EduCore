@@ -20,6 +20,7 @@ Students can browse and enroll in published courses, watch video lessons, downlo
   - [Environment Variables](#environment-variables)
   - [Backend Setup](#backend-setup)
   - [Frontend Setup](#frontend-setup)
+  - [Accounts & Roles](#accounts--roles)
 - [API Reference](#api-reference)
   - [Conventions](#conventions)
   - [Endpoints](#endpoints)
@@ -67,7 +68,7 @@ Students can browse and enroll in published courses, watch video lessons, downlo
 
 | Layer | Technology |
 |---|---|
-| **Backend runtime** | Node.js (ES Modules), Express 5 |
+| **Backend runtime** | Node.js 22+ (ES Modules), Express 5 |
 | **Database** | PostgreSQL (hosted on Neon) |
 | **ORM** | Prisma 6 |
 | **Authentication** | JWT (`jsonwebtoken`), `bcryptjs` password hashing |
@@ -90,7 +91,7 @@ flowchart LR
     subgraph Client["Browser (Static Frontend)"]
         UI["HTML Pages<br/>login, register, index"]
         SPA["Role Portals<br/>student/, instructor/, admin/"]
-        JS["JS Modules<br/>api.js · auth.js · config.js · utils.js · student.js"]
+        JS["JS Modules<br/>config · auth · api · utils · login · register · student"]
         LS["localStorage<br/>JWT + user + notes"]
     end
 
@@ -164,7 +165,7 @@ erDiagram
     USER ||--o| INSTRUCTOR_PROFILE : "has"
     USER ||--o{ COURSE : "instructs"
     USER ||--o{ ENROLLMENT : "enrolls"
-    USER ||--o{ COURSE_REVISION : "reviews"
+    USER |o--o{ COURSE_REVISION : "reviews"
 
     CATEGORY ||--o{ COURSE : "classifies"
 
@@ -281,12 +282,14 @@ erDiagram
 
 **Key constraints**
 
-- `User.email` is unique. Passwords are stored as bcrypt hashes (12 rounds).
+- `User.email` and `Category.name` are unique. Passwords are stored as bcrypt hashes (12 rounds).
 - Roles: `ADMIN`, `INSTRUCTOR`, `STUDENT` (default).
 - `Enrollment` is unique per `(studentId, courseId)`. Cancelling sets `status = CANCELLED`; re-enrolling reactivates the same record so lesson progress is preserved.
 - `LessonProgress` is unique per `(enrollmentId, lessonId)` and is upserted on toggle.
 - `Module.position` is unique per `(courseId, position)`; `Lesson.position` is unique per `(moduleId, position)`.
-- Deleting a `Course` cascades revisions, modules, lessons, materials, enrollments, and progress. Deleting a `Category` is blocked if it still has courses.
+- `CourseRevision.reviewerId` is optional (set when an admin reviews); `submittedAt` is set on submit and drives the "latest submitted revision" check during publishing.
+- `Asset` rows are not foreign-keyed to courses or lessons. Revision snapshots store asset IDs, while `Material`, `Course.thumbnail`, and profile pictures store asset URLs.
+- Deleting a `Course` cascades revisions, modules, lessons, materials, enrollments, and progress. Deleting a `Category` is blocked if it still has courses. Uploaded files on disk and `Asset` rows are not removed automatically when a course is deleted.
 
 ---
 
@@ -298,7 +301,7 @@ EduCore/
 ├── README.md
 ├── Backend/
 │   ├── docs/
-│   │   └── openapi.yaml              # OpenAPI 3 specification
+│   │   └── openapi.yaml              # OpenAPI 3 specification (served at /api-docs)
 │   ├── prisma/
 │   │   ├── schema.prisma             # Data model (PostgreSQL)
 │   │   ├── migrations/               # SQL migrations
@@ -307,7 +310,8 @@ EduCore/
 │   │   ├── app.js                    # Express app, middleware, route mounting
 │   │   ├── server.js                 # Startup: connect DB, listen
 │   │   ├── config/
-│   │   │   └── db.js                 # Prisma client singleton
+│   │   │   ├── db.js                 # Prisma client singleton
+│   │   │   └── uploads.js            # Absolute path to Backend/uploads
 │   │   ├── controllers/              # Business logic per domain
 │   │   │   ├── auth.controller.js
 │   │   │   ├── category.controller.js
@@ -324,8 +328,9 @@ EduCore/
 │   │   │   ├── authorize.js          # Role-based guard
 │   │   │   └── upload.middleware.js  # Multer storage + error handling
 │   │   └── routes/                   # Endpoint definitions
-│   ├── uploads/                      # Runtime media storage (gitignored)
+│   ├── uploads/                      # Runtime media storage (gitignored, auto-created)
 │   ├── .env                          # Secrets (gitignored)
+│   ├── .env.example                  # Documented environment template
 │   ├── package.json
 │   └── package-lock.json
 └── Frontend/
@@ -351,10 +356,10 @@ EduCore/
 
 ### Prerequisites
 
-- **Node.js** 18+ (ES Modules; tested on Node 22)
+- **Node.js** 22+ (ES Modules; required by `file-type` 22, tested on Node 22.23)
 - **npm**
 - A **PostgreSQL** database (e.g. free Neon / Supabase / local Postgres)
-- **Python 3** (or any static server) for the frontend
+- **Python 3** (or any static file server) for the frontend
 - Internet access for CDN assets (Tailwind, Lucide, Google Fonts) and hosted DB
 
 ### Environment Variables
@@ -418,8 +423,11 @@ Swagger documentation: http://localhost:5000/api-docs
 - Health check: `GET http://localhost:5000/api/v1/health`
 - Swagger UI: `http://localhost:5000/api-docs`
 - Uploaded files are served from `http://localhost:5000/uploads/...`
+- `Backend/uploads/{videos,materials,thumbnails}` is created automatically; its location is resolved from the backend source tree, not the shell's working directory.
 
 If you are starting from an empty database without migration history, you can use `npx prisma db push` instead of `migrate deploy` (development only).
+
+> `node prisma/seed.js` only creates the admin if `ADMIN_EMAIL` does not exist yet. Changing `.env` later does not update an existing admin; update the account or remove it before re-seeding.
 
 ### Frontend Setup
 
@@ -472,8 +480,21 @@ Full specification: `Backend/docs/openapi.yaml` (also browsable at `/api-docs`).
   ```
 
   Errors use `{ "success": false, "message": "..." }` with an appropriate HTTP status.
-- **Common status codes:** `400` validation error, `401` missing/invalid token, `403` forbidden role/ownership, `404` not found, `409` conflict/state error, `413` upload too large, `500` server error.
-- **Pagination:** endpoints that list collections accept `?page=` (default `1`) and `?limit=` (default `10`, max `100`). Most return a `pagination` object (`page`, `limit`, `total`, `totalPages`) alongside `data`.
+- **Common status codes:** `200` success, `201` created, `400` validation error, `401` missing/invalid/expired token, `403` forbidden role/ownership or deactivated account, `404` not found, `409` conflict/state error, `413` upload too large, `500` server error.
+- **Pagination:** paginated list endpoints accept `?page=` (default `1`) and `?limit=` (default `10`, max `100`). Pagination metadata (`page`, `limit`, `total`, `totalPages`) is returned either at the top level next to `data` (for example `GET /courses`, `GET /admin/revisions`) or nested at `data.pagination` (for example `GET /users`, `GET /courses/:courseId/students`). A few list endpoints return all rows without pagination (`GET /categories`, `GET /courses/:courseId/revisions`).
+
+Example request flow:
+
+```bash
+# 1. Log in and copy data.accessToken from the response
+curl -s -X POST http://localhost:5000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"student@example.com","password":"your-password"}'
+
+# 2. Call a protected endpoint
+curl -s http://localhost:5000/api/v1/auth/me \
+  -H "Authorization: Bearer <accessToken>"
+```
 
 ### Endpoints
 
@@ -481,10 +502,10 @@ Full specification: `Backend/docs/openapi.yaml` (also browsable at `/api-docs`).
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| POST | `/register` | Public | Register a student account |
+| POST | `/register` | Public | Register a student account (password min 8 characters) |
 | POST | `/login` | Public | Authenticate and receive JWT + user |
 | GET | `/me` | Authenticated | Current user with role profile |
-| PATCH | `/change-password` | Authenticated | Change password (verifies current password) |
+| PATCH | `/change-password` | Authenticated | Change password (`currentPassword`, `newPassword`; verifies current password) |
 
 #### Users — `/api/v1/users` (Admin only)
 
@@ -493,65 +514,65 @@ Full specification: `Backend/docs/openapi.yaml` (also browsable at `/api-docs`).
 | GET | `/` | List users (`?role=`, `?page=`, `?limit=`) |
 | POST | `/instructors` | Create an instructor account + profile |
 | GET | `/:userId` | Get user by ID |
-| PATCH | `/:userId` | Update user details |
-| PATCH | `/:userId/status` | Activate / deactivate an account |
+| PATCH | `/:userId` | Update `name` and/or `email` |
+| PATCH | `/:userId/status` | Activate / deactivate an account (`{ "isActive": boolean }`) |
 
 #### Categories — `/api/v1/categories`
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| GET | `/` | Public | List categories with course counts |
+| GET | `/` | Public | List categories with course counts (not paginated) |
 | GET | `/:categoryId` | Public | Get single category |
 | POST | `/` | Admin | Create category |
-| PATCH | `/:categoryId` | Admin | Update category |
-| DELETE | `/:categoryId` | Admin | Delete category (blocked if courses assigned) |
+| PATCH | `/:categoryId` | Admin | Update category `name` / `description` |
+| DELETE | `/:categoryId` | Admin | Delete category (409 if courses are assigned) |
 
 #### Courses — `/api/v1`
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| GET | `/courses` | Public | List published courses (`?search=`, `?categoryId=`, `?difficulty=`) |
-| GET | `/courses/:courseId` | Public | Published course details with modules, lessons, video, materials |
-| GET | `/courses/:courseId/modules` | Public | Published course curriculum |
-| GET | `/instructor/courses` | Instructor | Own courses |
-| GET | `/instructor/courses/:courseId` | Instructor (owner) | Full course with modules, lessons, materials, latest revision |
+| GET | `/courses` | Public | List published courses (`?search=`, `?categoryId=`, `?difficulty=`, `?page=`, `?limit=`) |
+| GET | `/courses/:courseId` | Public | Published course overview with modules/lessons metadata only (no protected video or material URLs) |
+| GET | `/courses/:courseId/modules` | Public | Published curriculum metadata (no protected video or material URLs) |
+| GET | `/instructor/courses` | Instructor | Own courses, including drafts (`?page=`, `?limit=`) |
+| GET | `/instructor/courses/:courseId` | Instructor (owner) | Full owned course with modules, lessons, uploaded materials, and latest revision |
 | POST | `/courses` | Instructor | Create draft course |
-| PATCH | `/courses/:courseId` | Instructor (owner) | Update draft course metadata (DRAFT only) |
-| DELETE | `/courses/:courseId` | Owner or Admin | Delete course |
-| GET | `/courses/:courseId/students` | Owner or Admin | Students enrolled in the course |
-| GET | `/admin/courses` | Admin | All courses (`?status=`) |
+| PATCH | `/courses/:courseId` | Instructor (owner) | Update draft course metadata (`title`, `description`, `thumbnail`, `categoryId`, `difficulty`; DRAFT only) |
+| DELETE | `/courses/:courseId` | Owner or Admin | Delete course (cascades curriculum, revisions, enrollments, and progress) |
+| GET | `/courses/:courseId/students` | Owner or Admin | Active students enrolled in the course (`?page=`, `?limit=`) |
+| GET | `/admin/courses` | Admin | All courses (`?status=`, `?page=`, `?limit=`) |
 | PATCH | `/admin/courses/:courseId/publish` | Admin | Publish a DRAFT course (requires latest submitted revision APPROVED) |
 
 #### Course Revisions — `/api/v1`
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| POST | `/courses/:courseId/revisions` | Instructor | Create a revision (draft snapshot) |
-| GET | `/courses/:courseId/revisions` | Instructor / Admin | List revisions for a course |
-| GET | `/courses/:courseId/revisions/:revisionId` | Instructor / Admin | Revision details |
-| PUT | `/courses/:courseId/revisions/:revisionId/content` | Instructor | Update draft revision content (modules/lessons/material refs) |
-| POST | `/courses/:courseId/revisions/:revisionId/submit` | Instructor | Submit revision for admin review |
-| GET | `/admin/revisions` | Admin | Revisions for review (`?status=`) |
-| PATCH | `/admin/revisions/:revisionId/review` | Admin | Approve or reject with `reviewComment` |
+| POST | `/courses/:courseId/revisions` | Instructor (owner) | Create a revision draft snapshot (409 if a DRAFT/PENDING revision already exists) |
+| GET | `/courses/:courseId/revisions` | Instructor (owner) / Admin | List revisions for a course (not paginated) |
+| GET | `/courses/:courseId/revisions/:revisionId` | Instructor (owner) / Admin | Revision details |
+| PUT | `/courses/:courseId/revisions/:revisionId/content` | Instructor (owner) | Replace draft revision content (modules/lessons/material refs; DRAFT only) |
+| POST | `/courses/:courseId/revisions/:revisionId/submit` | Instructor (owner) | Submit a DRAFT revision for admin review → PENDING |
+| GET | `/admin/revisions` | Admin | Revisions for review (`?status=` default `PENDING`, `?page=`, `?limit=`) |
+| PATCH | `/admin/revisions/:revisionId/review` | Admin | Approve or reject a PENDING revision with optional `reviewComment` |
 
 #### Enrollments — `/api/v1`
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| POST | `/courses/:courseId/enroll` | Student | Enroll (or reactivate cancelled enrollment) |
+| POST | `/courses/:courseId/enroll` | Student | Enroll (201) or reactivate a cancelled enrollment (200); 409 if already active |
 | DELETE | `/courses/:courseId/enroll` | Student | Cancel active enrollment |
-| GET | `/enrollments/my-courses` | Student | My enrollments (`?status=ACTIVE\|CANCELLED`) |
-| GET | `/courses/:courseId/enrollment` | Student | My enrollment status for a course |
-| GET | `/admin/enrollments` | Admin | All platform enrollments |
+| GET | `/enrollments/my-courses` | Student | My enrollments (`?status=ACTIVE\|CANCELLED`, `?page=`, `?limit=`) |
+| GET | `/courses/:courseId/enrollment` | Student | My enrollment status for a course (404 if none) |
+| GET | `/admin/enrollments` | Admin | All platform enrollments (`?status=`, `?page=`, `?limit=`) |
 
 #### Learning — `/api/v1`
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| GET | `/lessons/:lessonId` | Authenticated | Lesson details + video + materials (students need ACTIVE enrollment; instructors must own the course) |
-| GET | `/lessons/:lessonId/progress` | Student | My progress for a lesson |
+| GET | `/lessons/:lessonId` | Authenticated | Lesson details + `video` + `materials` with file URLs (students need ACTIVE enrollment; instructors must own the course; admins allowed) |
+| GET | `/lessons/:lessonId/progress` | Student | My progress for a lesson (requires ACTIVE enrollment) |
 | PATCH | `/lessons/:lessonId/progress` | Student | Mark complete/incomplete (`{ "isCompleted": boolean }`) |
-| GET | `/courses/:courseId/progress` | Student | Aggregated progress for an enrolled course |
+| GET | `/courses/:courseId/progress` | Student | Aggregated progress for an enrolled course (`totalLessons`, `completedLessons`, `progressPercentage`) |
 
 #### Uploads — `/api/v1`
 
@@ -559,25 +580,27 @@ Full specification: `Backend/docs/openapi.yaml` (also browsable at `/api-docs`).
 |---|---|---|---|
 | POST | `/uploads/videos` | Instructor | Upload video (mp4/webm/mov/avi/mkv, max 500 MB) |
 | POST | `/uploads/materials` | Instructor | Upload PDF material (requires `title` field, max 20 MB) |
-| POST | `/uploads/thumbnails` | Authenticated | Upload thumbnail image (jpg/png/webp/gif, max 5 MB) |
+| POST | `/uploads/thumbnails` | Authenticated | Upload thumbnail/profile image (jpg/png/webp/gif, max 5 MB) |
 
-Files are validated by content (magic bytes), stored in `Backend/uploads/<type>/`, and recorded in the `Asset` table.
+Files are validated by content (magic bytes), stored in `Backend/uploads/<type>/`, and recorded in the `Asset` table. Upload response contains the asset `id` and `fileUrl`; course revisions reference asset IDs, while profile pictures reference a `THUMBNAIL` asset ID.
 
 #### Profile — `/api/v1`
 
 | Method | Path | Access | Description |
 |---|---|---|---|
 | GET | `/profile/me` | Authenticated | Current profile (role-specific fields) |
-| PATCH | `/profile/me` | Authenticated | Update role-allowed fields (student: `name`, `bio`, `learningInterests`, `profilePictureAssetId`; instructor: `name`, `bio`, `expertise`, `experience`, `profilePictureAssetId`) |
+| PATCH | `/profile/me` | Authenticated | Update role-allowed fields (admin: `name`; student: `name`, `bio`, `learningInterests`, `profilePictureAssetId`; instructor: `name`, `bio`, `expertise`, `experience`, `profilePictureAssetId`) |
+
+`profilePictureAssetId` must refer to an uploaded `THUMBNAIL` asset.
 
 #### Dashboards & Misc — `/api/v1`
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| GET | `/student/dashboard` | Student | Enrolled course count, completed courses, recent courses with progress |
-| GET | `/instructor/dashboard` | Instructor | Course counts, active learners, recent courses |
-| GET | `/instructor/students` | Instructor | Unique students in owned courses |
-| GET | `/admin/dashboard` | Admin | Platform-wide stats |
+| GET | `/student/dashboard` | Student | Active enrolled count, completed courses, 5 most recent courses with progress |
+| GET | `/instructor/dashboard` | Instructor | Course counts (total/published/pending), active learner count, 5 most recent courses |
+| GET | `/instructor/students` | Instructor | Unique students with active enrollments in owned courses (`?page=`, `?limit=`) |
+| GET | `/admin/dashboard` | Admin | Platform-wide stats (users, students, instructors, courses, published courses, pending revisions, enrollments) |
 | GET | `/health` | Public | Health check |
 
 ---
@@ -585,61 +608,68 @@ Files are validated by content (magic bytes), stored in `Backend/uploads/<type>/
 ## Core Workflows
 
 ### 1. Authentication & Authorization
-1. Student registers (`POST /auth/register`) → bcrypt hash + `StudentProfile` created.
-2. Login (`POST /auth/login`) → checks password + `isActive`, signs JWT `{ sub: userId, role }` (1 day).
+1. Student registers (`POST /auth/register`) → bcrypt hash (12 rounds) + `StudentProfile` created.
+2. Login (`POST /auth/login`) → checks password + `isActive`, signs JWT `{ sub: userId, role }` (expires in `1d`). Deactivated accounts receive `403`.
 3. Frontend stores token + user in `localStorage`, attaches `Authorization: Bearer` on every request via `api.js`.
-4. On any protected route, `authenticate` verifies the JWT, reloads the user from DB (rejecting deleted/deactivated accounts), and attaches `req.user`.
-5. `authorize(...roles)` enforces role access per route.
+4. On any protected route, `authenticate` verifies the JWT, reloads the user from the DB (rejecting missing/deactivated accounts), and attaches `req.user`.
+5. `authorize(...roles)` enforces role access per route. A missing/invalid/expired token returns `401`; on protected pages `api.js` clears the stored session and returns to `../login.html`.
 
 ### 2. Course Publication (Revision Workflow)
 ```mermaid
 stateDiagram-v2
     [*] --> DRAFT: Instructor creates course
-    DRAFT --> DRAFT: Edit metadata
+    DRAFT --> DRAFT: Edit metadata / build curriculum
     DRAFT --> DRAFT: Create revision (status DRAFT)
-    DRAFT --> DRAFT: Update revision content (modules/lessons/materials)
-    DRAFT --> DRAFT: Submit revision (status PENDING)
+    DRAFT --> DRAFT: Update snapshot / submit (status PENDING)
     DRAFT --> DRAFT: Admin rejects (status REJECTED + comment)
-    DRAFT --> DRAFT: Admin approves (status APPROVED)
+    DRAFT --> DRAFT: Admin approves (status APPROVED; snapshot applied)
     DRAFT --> PUBLISHED: Admin publishes (latest submitted revision must be APPROVED)
-    PUBLISHED --> [*]
+    PUBLISHED --> PUBLISHED: New revision approved (snapshot applied)
 ```
-- Draft courses can only be edited directly; published courses must be changed through revisions for admin re-approval.
-- `PATCH /admin/courses/:id/publish` only succeeds while the course is still `DRAFT` and its **latest submitted revision** is `APPROVED`.
+- Each course can have at most one editable (`DRAFT`) or awaiting-review (`PENDING`) revision at a time; creating another returns `409`.
+- Draft courses can be edited directly with `PATCH /courses/:id`; published (and archived) courses must be changed through revisions and admin re-approval.
+- Approving a revision validates its snapshot and applies it to the live course/curriculum in a transaction (`title`, `description`, category, difficulty, thumbnail, modules, lessons, materials). Rejecting records `reviewComment` without changing the course.
+- `PATCH /admin/courses/:id/publish` only succeeds while the course is still `DRAFT`, its **latest submitted revision** is `APPROVED`, and it has not already been published. It sets status `PUBLISHED` and `publishedAt`.
+- In the admin dashboard, approving a revision for a `DRAFT` course triggers publishing as the next step; for an already `PUBLISHED` course, only the revision review is performed.
 
 ### 3. Enrollment & Reactivation
 - Only `PUBLISHED` courses can be enrolled in.
 - `POST /courses/:courseId/enroll`:
-  - reject if already `ACTIVE` (409),
-  - if a `CANCELLED` enrollment exists, reactivate it (keeps lesson progress),
-  - otherwise create a new `ACTIVE` enrollment.
+  - returns `409` if the enrollment is already `ACTIVE`,
+  - if a `CANCELLED` enrollment exists, reactivates it (`200`) and keeps lesson progress,
+  - otherwise creates a new `ACTIVE` enrollment (`201`).
+- Cancelling (`DELETE /courses/:courseId/enroll`) sets `status = CANCELLED` and `cancelledAt`; the record remains so progress can be restored on re-enrollment.
 
 ### 4. Learning & Progress
-- Opening an enrolled course loads its curriculum structure from the public course details endpoint, then fetches each lesson's protected video URL and PDF materials through `GET /lessons/:id` alongside per-lesson progress.
-- Public course endpoints expose curriculum metadata (module/lesson titles, descriptions, durations) but never video URLs or material file URLs.
+- Opening an enrolled course loads its curriculum structure from the public course details endpoint, then fetches each lesson's protected video URL and PDF materials through authenticated `GET /lessons/:id` alongside `GET /lessons/:id/progress`.
+- Public course endpoints expose curriculum metadata (module/lesson titles, descriptions, positions, durations) but never video URLs or material file URLs.
+- Lesson content is only available while the enrollment is `ACTIVE`: cancelling makes `GET /lessons/:id` and progress routes return `403`; re-enrolling restores access to preserved progress.
 - Toggling completion calls `PATCH /lessons/:id/progress` → upserts `LessonProgress` for the student's active enrollment.
-- `GET /student/dashboard` computes per-course completion (`completedLessons / totalLessons`), which the frontend also uses for enrolled-course cards before opening the player.
+- Course progress is `completedLessons / totalLessons * 100` (0 when there are no lessons). `GET /student/dashboard` returns the 5 most recent active courses with progress; the student UI falls back to `GET /courses/:courseId/progress` for older active enrollments.
 
 ### 5. File Uploads
-- Uploads are processed by Multer to a temporary disk path, then `file-type` inspects the actual file bytes and maps them to an allowed MIME/extension.
-- Valid files are renamed to a UUID and moved to `Backend/uploads/<folder>/`; the public URL (`/uploads/...`) is stored in the `Asset` table.
-- Invalid files are removed from disk and rejected with `400`.
+- Multer writes the incoming file to `Backend/uploads/<folder>/` with a temporary UUID filename; `file-type` then inspects the actual bytes and maps them to an allowed MIME/extension.
+- Valid files are renamed with the detected extension and recorded in `Asset` (`assetType`, `fileUrl`, `originalFilename`, `mimeType`, `fileSize`). The public URL (`/uploads/<folder>/<uuid>.<ext>`) is returned in the response.
+- PDF uploads also require a `title` (1–150 characters) in the multipart body.
+- Invalid files (wrong type, missing PDF title, validation failure) are removed from disk and rejected with `400`; oversized files return `413`.
+- Limits: videos 500 MB, PDF materials 20 MB, thumbnails/profile images 5 MB.
 
 ---
 
 ## Frontend Architecture
 
-- **Config** (`js/config.js`): single source of truth for `API_BASE_URL`, `UPLOADS_BASE_URL`, page size, and `localStorage` keys:
-  - `elearning_token`, `elearning_user`, `elearning_notes_<lessonId>`, `elearning_active_tab`, `elearning_active_course_id`, `elearning_active_lesson_id`.
-- **Auth** (`js/auth.js`): token/user helpers plus `requireAuth(role, loginPath)` route guard — redirects unauthenticated users to login (saving the intended URL in `sessionStorage.redirect_after_login`) and wrong-role users to their own portal.
+- **Config** (`js/config.js`): single source of truth for `API_BASE_URL`, `UPLOADS_BASE_URL`, `DEFAULT_PAGE_SIZE`, and `localStorage` keys:
+  - Active keys: `elearning_token`, `elearning_user`, `elearning_notes_<lessonId>`.
+  - Reserve keys defined in config: `elearning_active_tab`, `elearning_active_course_id`, `elearning_active_lesson_id`.
+- **Auth** (`js/auth.js`): token/user helpers plus `requireAuth(role, loginPath)` route guard — redirects unauthenticated users to login (saving the intended URL in `sessionStorage.redirect_after_login`, consumed by `login.js`) and wrong-role users to their own portal.
 - **API client** (`js/api.js`): `ApiService.request()` wraps `fetch`, injects `Content-Type: application/json` (skipped for `FormData`), adds the Bearer token, normalizes errors (`err.status`, `err.data`), and on `401` clears the session and redirects to `../login.html` from protected pages. Domain groups: `api.auth`, `api.categories`, `api.courses`, `api.enrollments`, `api.learning`, `api.dashboard`, `api.admin`, `api.instructor`, `api.profile`, `api.uploads`.
 - **Pages:**
-  - `login.html` + `js/login.js`
-  - `register.html` + `js/register.js` (auto-logs in after registration)
-  - `student/index.html` + `js/student.js` (tabbed SPA: Enrolled Courses, All Courses, Learning Progress, Profile, Learning Player, PDF reader modal, notes)
-  - `instructor/dashboard.html` (tabs: Overview, My Courses & Curriculum, Enrolled Learners, Profile)
-  - `admin/dashboard.html` (tabs: Overview, Course Revisions, Users, Categories, Enrollments)
-- **No bundler:** pages are plain HTML with `<script type="module">`; Tailwind is loaded from CDN for styling.
+  - `login.html` + `js/login.js` — redirects already-authenticated users to their role portal.
+  - `register.html` + `js/register.js` — auto-logs in after registration.
+  - `student/index.html` + `js/student.js` — tabbed SPA: Enrolled Courses, All Courses, Learning Progress, Profile, plus a Learning Player view with Overview/Materials/Notes sub-tabs and a PDF reader modal. Notes are stored per lesson in `localStorage`.
+  - `instructor/dashboard.html` — tabs: Studio Overview, My Courses & Curriculum, Enrolled Learners, Profile & Credentials.
+  - `admin/dashboard.html` — tabs: Dashboard Overview, Course Revisions, User Management, Categories, Platform Enrollments.
+- **No bundler:** pages are plain HTML with `<script type="module">`; Tailwind and Lucide are loaded from CDNs and Inter from Google Fonts.
 
 ---
 
@@ -648,11 +678,12 @@ stateDiagram-v2
 ### Implemented Controls
 
 - Passwords are hashed with bcrypt (12 rounds) and never returned by the API.
-- JWTs are verified with expiry checks; the user is reloaded from the database on each request so deactivated or deleted accounts are rejected immediately.
+- JWTs expire after `1d`; on every protected request the user is reloaded from the database so deactivated, deleted, or role-changed accounts are handled immediately.
 - Role-based authorization (`ADMIN`, `INSTRUCTOR`, `STUDENT`) is enforced on every sensitive route.
 - Instructors can only access and modify resources they own (courses, revisions, curriculum, lesson content).
-- Lesson videos and PDF materials are only returned by `GET /lessons/:id` to an actively enrolled student (or the owning instructor / an admin); public course endpoints omit protected URLs.
-- Uploads are validated by content (magic bytes) and size limits; stored filenames are replaced with UUIDs.
+- Lesson videos and PDF materials are only returned by `GET /lessons/:id` to an actively enrolled student (or the owning instructor / an admin); public course endpoints omit protected URLs. Uploaded files are served as static assets from `/uploads/...` with UUID filenames rather than signed, expiring URLs.
+- Uploads are validated by content (magic bytes) and size limits; stored filenames are replaced with UUIDs. Invalid files are removed from disk.
+- Secrets (`DATABASE_URL`, `JWT_SECRET`, `ADMIN_PASSWORD`) live only in gitignored `Backend/.env`; `.env.example` contains placeholders.
 - Database access goes through Prisma's parameterized queries.
 - File sizes (Prisma `BigInt`) are serialized safely in API responses.
 
@@ -678,11 +709,15 @@ If you discover a security issue, please report it privately to the maintainer r
 | `OSError: [Errno 98] Address already in use` (port 8080) | A static server is already running. Open `http://localhost:8080` directly or stop it with `pkill -f "http.server 8080"`. |
 | Backend fails to start: `Database connected` error | Check `DATABASE_URL` in `Backend/.env` and network access to your Postgres provider. |
 | `Failed to start server` / Prisma client not found | Run `npx prisma generate` in `Backend/`. |
+| Prisma schema errors or missing tables/columns | Apply migrations with `npx prisma migrate deploy` (or `npx prisma db push` for a scratch database), then restart the backend. |
+| Upload returns `413` | File exceeds the route limit (videos 500 MB, PDF materials 20 MB, thumbnails 5 MB). |
+| Upload returns `400` | File content failed magic-byte validation, or a PDF upload is missing its `title` field. |
 | Frontend logs CORS errors / blank data | Ensure backend is running on the URL configured in `Frontend/js/config.js` (`http://localhost:5000/api/v1`) and that you opened the frontend via `http://`, not `file://`. |
 | Browser shows old JS/CSS after changes | Hard refresh (`Ctrl+Shift+R`). |
 | First load/tab switch is slow | The default database is remote (Neon); queries can take a few seconds. |
 | PDF link returns 404 | The `Material.fileUrl` record points to a file missing from `Backend/uploads/materials/`. Re-upload the material; `uploads/` is gitignored and not synced with DB backups. |
-| Login says invalid credentials for admin | Run `node prisma/seed.js` in `Backend/` after setting `ADMIN_EMAIL` / `ADMIN_PASSWORD`, or create the user through the DB. |
+| Login says invalid credentials for admin | Confirm `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `Backend/.env`, then run `node prisma/seed.js` in `Backend/` (it creates the admin only if that email does not exist yet). |
+| Login says account is deactivated (`403`) | An admin must reactivate the user from User Management (`PATCH /users/:id/status`). |
 
 ---
 
