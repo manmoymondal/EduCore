@@ -8,6 +8,7 @@ import {
 } from "../controllers/auth.controller.js";
 
 import { authenticate } from "../middlewares/authenticate.js";
+import { cacheResponse } from "../middlewares/cacheResponse.js";
 
 const router = express.Router();
 
@@ -16,7 +17,12 @@ router.post("/register", registerStudent);
 router.post("/login", loginStudent);
 
 // Protected route
-router.get("/me", authenticate, getCurrentUser);
+router.get(
+    "/me",
+    authenticate,
+    cacheResponse(30_000),
+    getCurrentUser
+);
 
 router.patch(
     "/change-password",

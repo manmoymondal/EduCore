@@ -4,27 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Dashboard - EduCore</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Custom CSS -->
+  <!-- Local stylesheets: prebuilt Tailwind, self-hosted Inter, and custom styles -->
+  <link rel="stylesheet" href="../css/tailwind.css" />
+  <link rel="stylesheet" href="../css/fonts.css" />
   <link rel="stylesheet" href="../css/custom.css" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
+  <!-- Lucide Icons: pinned local copy -->
+  <script defer src="../vendor/lucide.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-800">
 
@@ -351,6 +336,7 @@
       users: [],
       categories: [],
       enrollments: [],
+      loadedTabs: new Set(),
       activeReviewRevisionId: null
     };
 
@@ -383,6 +369,14 @@
       }
     }
 
+    const adminTabConfig = {
+      overview: { load: loadDashboardStats, render: () => renderOverviewTab() },
+      revisions: { load: loadRevisions, render: () => renderRevisionsTab() },
+      users: { load: loadUsers, render: () => renderUsersTab() },
+      categories: { load: loadCategories, render: () => renderCategoriesTab() },
+      enrollments: { load: loadEnrollments, render: () => renderEnrollmentsTab() }
+    };
+
     window.switchAdminTab = async (tabName) => {
       state.activeTab = tabName;
 
@@ -399,29 +393,35 @@
       });
 
       const container = document.getElementById('admin-content');
+      const config = adminTabConfig[tabName];
+      if (!container || !config) return;
+
+      // Stale-while-revalidate: if this tab has data from earlier in the
+      // session, paint it immediately and refresh quietly in the background.
+      if (state.loadedTabs.has(tabName)) {
+        container.innerHTML = config.render();
+        if (window.lucide) window.lucide.createIcons();
+
+        await config.load();
+        if (state.activeTab === tabName) {
+          container.innerHTML = config.render();
+          if (window.lucide) window.lucide.createIcons();
+        }
+        return;
+      }
+
       container.innerHTML = `
         <div class="flex items-center justify-center p-12 text-slate-400">
           <div class="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
         </div>
       `;
 
-      if (tabName === 'overview') {
-        await loadDashboardStats();
-        container.innerHTML = renderOverviewTab();
-      } else if (tabName === 'revisions') {
-        await loadRevisions();
-        container.innerHTML = renderRevisionsTab();
-      } else if (tabName === 'users') {
-        await loadUsers();
-        container.innerHTML = renderUsersTab();
-      } else if (tabName === 'categories') {
-        await loadCategories();
-        container.innerHTML = renderCategoriesTab();
-      } else if (tabName === 'enrollments') {
-        await loadEnrollments();
-        container.innerHTML = renderEnrollmentsTab();
-      }
+      await config.load();
+      state.loadedTabs.add(tabName);
 
+      if (state.activeTab !== tabName) return;
+
+      container.innerHTML = config.render();
       if (window.lucide) window.lucide.createIcons();
     };
 

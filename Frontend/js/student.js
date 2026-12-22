@@ -143,11 +143,26 @@ async function loadInitialData() {
   state.isLoading = true;
 
   try {
-    // 1. Fetch Profile
-    try {
-      const profileRes = await api.profile.getProfile();
-      if (profileRes?.data) {
-        const p = profileRes.data;
+    // 1. Start every independent bootstrap request at once. Previously these
+    //    ran sequentially, so the portal waited for the sum of all latencies.
+    const [
+      profileResult,
+      categoriesResult,
+      dashboardResult,
+      myCoursesResult,
+      coursesResult
+    ] = await Promise.allSettled([
+      api.profile.getProfile(),
+      api.categories.getAll(),
+      api.dashboard.getStudentDashboard(),
+      api.enrollments.getMyCourses({ limit: 100 }),
+      api.courses.getAll({ limit: 50 })
+    ]);
+
+    // 2. Profile
+    if (profileResult.status === 'fulfilled') {
+      const p = profileResult.value?.data;
+      if (p) {
         state.student.name = p.user?.name || state.student.name;
         state.student.email = p.user?.email || state.student.email;
         state.student.bio = p.bio || '';
@@ -155,33 +170,38 @@ async function loadInitialData() {
         state.student.profilePicture = p.profilePicture || null;
         updateHeaderStudentInfo();
       }
-    } catch (err) {
-      console.warn('Could not load profile from server:', err);
+    } else {
+      console.warn('Could not load profile from server:', profileResult.reason);
     }
 
-    // 2. Fetch Categories
-    try {
-      const catRes = await api.categories.getAll();
+    // 3. Categories
+    if (categoriesResult.status === 'fulfilled') {
+      const catRes = categoriesResult.value;
       if (catRes?.data?.categories) {
         const catNames = catRes.data.categories.map(c => c.name);
         state.categories = ['All', ...catNames];
       }
-    } catch (err) {
-      console.warn('Could not load categories:', err);
+    } else {
+      console.warn('Could not load categories:', categoriesResult.reason);
     }
 
-    // 3. Fetch Dashboard Metrics & Enrollments
+    // 4. Dashboard metrics & enrollment IDs
     let enrolledCourseIds = new Set();
     const activeEnrollmentCourseIds = [];
     let dashboardRecentCourses = [];
-    try {
-      const dashRes = await api.dashboard.getStudentDashboard();
+
+    if (dashboardResult.status === 'fulfilled') {
+      const dashRes = dashboardResult.value;
       if (dashRes?.data) {
         state.dashboardStats = dashRes.data;
         dashboardRecentCourses = Array.isArray(dashRes.data.recentCourses) ? dashRes.data.recentCourses : [];
       }
+    } else {
+      console.warn('Could not load dashboard from server:', dashboardResult.reason);
+    }
 
-      const myCoursesRes = await api.enrollments.getMyCourses({ limit: 100 });
+    if (myCoursesResult.status === 'fulfilled') {
+      const myCoursesRes = myCoursesResult.value;
       if (myCoursesRes?.data) {
         myCoursesRes.data.forEach(en => {
           if (en.status === 'ACTIVE') {
@@ -193,13 +213,17 @@ async function loadInitialData() {
           }
         });
       }
-    } catch (err) {
-      console.warn('Could not load enrollments from server:', err);
+    } else {
+      console.warn('Could not load enrollments from server:', myCoursesResult.reason);
     }
 
-    // 4. Fetch Published Courses
+    // 5. Published catalog
     try {
-      const coursesRes = await api.courses.getAll({ limit: 50 });
+      if (coursesResult.status !== 'fulfilled') {
+        throw coursesResult.reason;
+      }
+
+      const coursesRes = coursesResult.value;
       if (coursesRes?.data && Array.isArray(coursesRes.data) && coursesRes.data.length > 0) {
         state.courses = coursesRes.data.map(c => {
           const isEnrolled = enrolledCourseIds.has(c.id);
@@ -243,7 +267,7 @@ async function loadInitialData() {
         });
 
         // The dashboard only includes the 5 most recent courses.
-        // Fetch progress for any older active enrollments so their cards stay accurate.
+        // Fetch progress for any older active enrollments in parallel.
         const missingProgressIds = activeEnrollmentCourseIds.filter(id =>
           !id.startsWith('mock-') && !state.courses.find(c => c.id === id)?.progressSummary
         );
@@ -1964,64 +1988,58 @@ export async function openCourseLearningPage(courseId, lessonId = null) {
   let course = state.courses.find(c => c.id === courseId);
   if (!course) return;
 
-  // Load curriculum from server if not loaded yet
+  // Load curriculum + protected media + progress for the whole course in one
+  // request instead of making a lesson detail and progress request per lesson.
   if (!courseId.startsWith('mock-') && (!course.lessons || course.lessons.length === 0)) {
     try {
-      const detailsRes = await api.courses.getById(courseId);
-      if (detailsRes?.data?.modules) {
-        const lessonEntries = [];
-        for (const mod of detailsRes.data.modules) {
+      const contentRes = await api.learning.getCourseContent(courseId);
+      const courseData = contentRes?.data?.course;
+      if (courseData?.modules) {
+        const mappedLessons = [];
+        let lessonNumber = 0;
+
+        for (const mod of courseData.modules) {
           for (const les of mod.lessons || []) {
-            lessonEntries.push({ mod, les });
+            lessonNumber += 1;
+            const video = les.video || null;
+            const rawVideoUrl = video?.url || '';
+            const resolvedVideoUrl = rawVideoUrl
+              ? (rawVideoUrl.startsWith('http') ? rawVideoUrl : `${CONFIG.UPLOADS_BASE_URL}${rawVideoUrl}`)
+              : SAMPLE_VIDEOS.blazes;
+
+            mappedLessons.push({
+              id: les.id,
+              module: mod.title,
+              number: lessonNumber,
+              title: les.title,
+              duration: les.duration ? `${les.duration} mins` : '15:00',
+              completed: les.progress?.isCompleted ?? false,
+              videoType: video?.type || (parseYouTubeId(rawVideoUrl) ? 'YOUTUBE' : 'UPLOAD'),
+              videoUrl: resolvedVideoUrl,
+              summary: les.description || course.description,
+              chapters: [
+                { time: 0, label: '00:00 — Introduction & Core Objectives' },
+                { time: 30, label: '00:30 — In-Depth Analysis' }
+              ],
+              pdfs: (les.materials || []).map(mat => ({
+                id: mat.id,
+                title: mat.title || `${les.title} Lecture Notes.pdf`,
+                size: mat.fileSize ? formatBytes(mat.fileSize) : '1.5 MB',
+                pages: 12,
+                fileUrl: mat.fileUrl ? (mat.fileUrl.startsWith('http') ? mat.fileUrl : `${CONFIG.UPLOADS_BASE_URL}${mat.fileUrl}`) : null,
+                highlights: [
+                  'Essential architectural patterns and key formulas.',
+                  'Recommended practice questions and exam highlights.'
+                ]
+              }))
+            });
           }
         }
 
-        const mappedLessons = await Promise.all(lessonEntries.map(async ({ mod, les }, index) => {
-          // Public course details only expose lesson metadata.
-          // Protected video URLs and materials require an active enrollment.
-          const [detailsResult, progressResult] = await Promise.allSettled([
-            api.learning.getLesson(les.id),
-            api.learning.getLessonProgress(les.id)
-          ]);
-
-          const lessonDetails = detailsResult.status === 'fulfilled' ? detailsResult.value?.data : null;
-          const progressData = progressResult.status === 'fulfilled' ? progressResult.value?.data : null;
-
-          const video = lessonDetails?.video || null;
-          const rawVideoUrl = video?.url || '';
-          const resolvedVideoUrl = rawVideoUrl
-            ? (rawVideoUrl.startsWith('http') ? rawVideoUrl : `${CONFIG.UPLOADS_BASE_URL}${rawVideoUrl}`)
-            : SAMPLE_VIDEOS.blazes;
-
-          return {
-            id: les.id,
-            module: mod.title,
-            number: index + 1,
-            title: les.title,
-            duration: les.duration ? `${les.duration} mins` : '15:00',
-            completed: progressData?.isCompleted ?? false,
-            videoType: video?.type || (parseYouTubeId(rawVideoUrl) ? 'YOUTUBE' : 'UPLOAD'),
-            videoUrl: resolvedVideoUrl,
-            summary: les.description || course.description,
-            chapters: [
-              { time: 0, label: '00:00 — Introduction & Core Objectives' },
-              { time: 30, label: '00:30 — In-Depth Analysis' }
-            ],
-            pdfs: (lessonDetails?.materials || []).map(mat => ({
-              id: mat.id,
-              title: mat.title || `${les.title} Lecture Notes.pdf`,
-              size: mat.fileSize ? formatBytes(mat.fileSize) : '1.5 MB',
-              pages: 12,
-              fileUrl: mat.fileUrl ? (mat.fileUrl.startsWith('http') ? mat.fileUrl : `${CONFIG.UPLOADS_BASE_URL}${mat.fileUrl}`) : null,
-              highlights: [
-                'Essential architectural patterns and key formulas.',
-                'Recommended practice questions and exam highlights.'
-              ]
-            }))
-          };
-        }));
-
         course.lessons = mappedLessons;
+        if (contentRes?.data?.progress) {
+          course.progressSummary = contentRes.data.progress;
+        }
       }
     } catch (err) {
       console.warn('Could not load course curriculum from API:', err);

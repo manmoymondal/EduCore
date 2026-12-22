@@ -1,6 +1,57 @@
 
 import jwt from "jsonwebtoken";
 import { prisma } from "../config/db.js";
+import { authUserCache } from "../utils/cache.js";
+
+const AUTH_USER_CACHE_TTL_MS = 30_000;
+const authUserInflight = new Map();
+
+/**
+ * Load the authenticated user, coalescing simultaneous lookups for the same
+ * account and caching the result briefly. Any successful mutating API request
+ * clears this cache (and in-flight lookups) in app.js.
+ */
+async function getAuthUser(userId) {
+    const cachedUser = authUserCache.get(userId);
+    if (cachedUser !== undefined) {
+        return cachedUser;
+    }
+
+    const inflight = authUserInflight.get(userId);
+    if (inflight) {
+        return inflight;
+    }
+
+    const epoch = authUserCache.epoch;
+
+    const lookup = prisma.user.findUnique({
+        where: {
+            id: userId
+        },
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            isActive: true
+        }
+    }).then((user) => {
+        authUserCache.set(userId, user, AUTH_USER_CACHE_TTL_MS, epoch);
+        return user;
+    }).finally(() => {
+        if (authUserInflight.get(userId) === lookup) {
+            authUserInflight.delete(userId);
+        }
+    });
+
+    authUserInflight.set(userId, lookup);
+    return lookup;
+}
+
+export const clearAuthUserCache = () => {
+    authUserInflight.clear();
+    authUserCache.clear();
+};
 
 export const authenticate = async (req, res, next) => {
     try {
@@ -30,19 +81,8 @@ export const authenticate = async (req, res, next) => {
             process.env.JWT_SECRET
         );
 
-        // 4. Find user in database
-        const user = await prisma.user.findUnique({
-            where: {
-                id: decoded.sub
-            },
-            select: {
-                id: true,
-                name: true,
-                email: true,
-                role: true,
-                isActive: true
-            }
-        });
+        // 4. Find user in database (short-lived cache + in-flight dedupe)
+        const user = await getAuthUser(decoded.sub);
 
         if (!user) {
             return res.status(401).json({

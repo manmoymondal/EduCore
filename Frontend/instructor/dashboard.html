@@ -4,27 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Instructor Studio - EduCore</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Custom CSS -->
+  <!-- Local stylesheets: prebuilt Tailwind, self-hosted Inter, and custom styles -->
+  <link rel="stylesheet" href="../css/tailwind.css" />
+  <link rel="stylesheet" href="../css/fonts.css" />
   <link rel="stylesheet" href="../css/custom.css" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
+  <!-- Lucide Icons: pinned local copy -->
+  <script defer src="../vendor/lucide.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-800">
 
@@ -573,6 +558,7 @@
       courses: [],
       students: [],
       profile: {},
+      loadedTabs: new Set(),
       activeRevisionCourseId: null,
       activeRevision: null
     };
@@ -589,8 +575,11 @@
         window.location.replace('../login.html');
       });
 
-      await loadCategories();
-      await switchInstructorTab('overview');
+      // Categories and dashboard data are independent: load them together.
+      await Promise.all([
+        loadCategories(),
+        switchInstructorTab('overview')
+      ]);
     });
 
     async function loadCategories() {
@@ -632,6 +621,13 @@
       }
     }
 
+    const instructorTabConfig = {
+      overview: { load: loadDashboardStats, render: () => renderOverviewTab() },
+      courses: { load: loadMyCourses, render: () => renderCoursesTab() },
+      students: { load: loadStudents, render: () => renderStudentsTab() },
+      profile: { load: loadProfile, render: () => renderProfileTab() }
+    };
+
     window.switchInstructorTab = async (tabName) => {
       state.activeTab = tabName;
 
@@ -647,26 +643,34 @@
       });
 
       const container = document.getElementById('instructor-content');
+      const config = instructorTabConfig[tabName];
+      if (!container || !config) return;
+
+      // Stale-while-revalidate for instant tab switches after first load.
+      if (state.loadedTabs.has(tabName)) {
+        container.innerHTML = config.render();
+        if (window.lucide) window.lucide.createIcons();
+
+        await config.load();
+        if (state.activeTab === tabName) {
+          container.innerHTML = config.render();
+          if (window.lucide) window.lucide.createIcons();
+        }
+        return;
+      }
+
       container.innerHTML = `
         <div class="flex items-center justify-center p-12 text-slate-400">
           <div class="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
         </div>
       `;
 
-      if (tabName === 'overview') {
-        await loadDashboardStats();
-        container.innerHTML = renderOverviewTab();
-      } else if (tabName === 'courses') {
-        await loadMyCourses();
-        container.innerHTML = renderCoursesTab();
-      } else if (tabName === 'students') {
-        await loadStudents();
-        container.innerHTML = renderStudentsTab();
-      } else if (tabName === 'profile') {
-        await loadProfile();
-        container.innerHTML = renderProfileTab();
-      }
+      await config.load();
+      state.loadedTabs.add(tabName);
 
+      if (state.activeTab !== tabName) return;
+
+      container.innerHTML = config.render();
       if (window.lucide) window.lucide.createIcons();
     };
 

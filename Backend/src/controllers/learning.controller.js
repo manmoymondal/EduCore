@@ -330,3 +330,186 @@ export const getCourseProgress = async (req, res) => {
         return serverError(res, error);
     }
 };
+
+// GET /courses/:courseId/learning
+// Returns the complete curriculum with protected lesson media and, for an
+// actively enrolled student, per-lesson progress in a single request.
+export const getCourseLearningContent = async (req, res) => {
+    try {
+        const { courseId } = req.params;
+
+        if (!isValidUUID(courseId)) return badId(res);
+
+        const course = await prisma.course.findUnique({
+            where: { id: courseId },
+            include: {
+                instructor: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true
+                    }
+                },
+                category: {
+                    select: {
+                        id: true,
+                        name: true
+                    }
+                },
+                modules: {
+                    orderBy: { position: "asc" },
+                    include: {
+                        lessons: {
+                            orderBy: { position: "asc" },
+                            include: {
+                                materials: {
+                                    orderBy: { createdAt: "asc" }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        if (!course) {
+            return res.status(404).json({
+                success: false,
+                message: "Course not found"
+            });
+        }
+
+        const { role, id: userId } = req.user;
+
+        if (role === "INSTRUCTOR" && course.instructorId !== userId) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not authorized to access this course"
+            });
+        }
+
+        if (role !== "INSTRUCTOR" && role !== "STUDENT" && role !== "ADMIN") {
+            return res.status(403).json({
+                success: false,
+                message: "You are not authorized to access this course"
+            });
+        }
+
+        let enrollment = null;
+
+        if (role === "STUDENT") {
+            enrollment = await prisma.enrollment.findFirst({
+                where: {
+                    studentId: userId,
+                    courseId,
+                    status: "ACTIVE"
+                },
+                include: {
+                    progress: {
+                        where: { isCompleted: true },
+                        select: {
+                            lessonId: true,
+                            isCompleted: true,
+                            completedAt: true
+                        }
+                    }
+                }
+            });
+
+            if (!enrollment) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Active enrollment is required to access this course"
+                });
+            }
+        }
+
+        const completedByLesson = new Map(
+            (enrollment?.progress || []).map((progress) => [
+                progress.lessonId,
+                progress
+            ])
+        );
+
+        let totalLessons = 0;
+        let completedLessons = 0;
+
+        const modules = course.modules.map((module) => ({
+            id: module.id,
+            title: module.title,
+            description: module.description,
+            position: module.position,
+            lessons: module.lessons.map((lesson) => {
+                totalLessons += 1;
+
+                const progress = completedByLesson.get(lesson.id);
+                if (progress?.isCompleted) {
+                    completedLessons += 1;
+                }
+
+                return {
+                    id: lesson.id,
+                    title: lesson.title,
+                    description: lesson.description,
+                    duration: lesson.duration,
+                    position: lesson.position,
+                    video: lesson.videoType && lesson.videoUrl
+                        ? {
+                            type: lesson.videoType,
+                            url: lesson.videoUrl
+                        }
+                        : null,
+                    materials: lesson.materials.map((material) => ({
+                        id: material.id,
+                        title: material.title,
+                        fileUrl: material.fileUrl,
+                        originalFilename: material.originalFilename,
+                        fileSize: material.fileSize === null
+                            ? null
+                            : Number(material.fileSize),
+                        mimeType: material.mimeType
+                    })),
+                    progress: {
+                        isCompleted: progress?.isCompleted ?? false,
+                        completedAt: progress?.completedAt ?? null
+                    }
+                };
+            })
+        }));
+
+        const progress = enrollment
+            ? {
+                totalLessons,
+                completedLessons,
+                progressPercentage: totalLessons === 0
+                    ? 0
+                    : Number(
+                        ((completedLessons / totalLessons) * 100).toFixed(2)
+                    )
+            }
+            : null;
+
+        return res.status(200).json({
+            success: true,
+            message: "Course learning content retrieved successfully",
+            data: {
+                course: {
+                    id: course.id,
+                    title: course.title,
+                    description: course.description,
+                    thumbnail: course.thumbnail,
+                    categoryId: course.categoryId,
+                    difficulty: course.difficulty,
+                    status: course.status,
+                    publishedAt: course.publishedAt,
+                    instructor: course.instructor,
+                    category: course.category,
+                    modules
+                },
+                progress
+            }
+        });
+    } catch (error) {
+        return serverError(res, error);
+    }
+};

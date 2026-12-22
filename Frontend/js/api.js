@@ -5,61 +5,137 @@
 import { CONFIG } from './config.js';
 import { auth } from './auth.js';
 
+const cloneData = (value) => {
+  if (value === undefined) return value;
+  if (typeof structuredClone === 'function') return structuredClone(value);
+  return JSON.parse(JSON.stringify(value));
+};
+
 class ApiService {
   constructor() {
     this.baseUrl = CONFIG.API_BASE_URL;
+    this.memoryCache = new Map();
+    this.inflightGets = new Map();
+    this.cacheEpoch = 0;
   }
 
   /**
-   * Generic fetch wrapper with token injection and error normalization
+   * Drop all cached GET responses. Called after successful mutations and
+   * whenever the authentication session changes.
+   */
+  clearCache() {
+    this.memoryCache.clear();
+    this.inflightGets.clear();
+    this.cacheEpoch += 1;
+  }
+
+  /**
+   * Generic fetch wrapper with token injection, error normalization,
+   * short-lived GET caching, and in-flight request deduplication.
    */
   async request(endpoint, options = {}) {
+    const { cacheTtl = 0, ...requestOptions } = options;
+    const method = (requestOptions.method || 'GET').toUpperCase();
+    const isGet = method === 'GET';
     const url = `${this.baseUrl}${endpoint}`;
-    const headers = options.headers || {};
+    const headers = { ...(requestOptions.headers || {}) };
+    const token = auth.getToken();
+
+    const cacheKey = isGet && cacheTtl > 0
+      ? `${token ? token.slice(-16) : 'anon'}:${endpoint}`
+      : null;
+
+    if (cacheKey) {
+      const cached = this.memoryCache.get(cacheKey);
+      if (cached) {
+        if (cached.expiresAt > Date.now()) {
+          return cloneData(cached.data);
+        }
+        this.memoryCache.delete(cacheKey);
+      }
+
+      const inflight = this.inflightGets.get(cacheKey);
+      if (inflight && inflight.epoch === this.cacheEpoch) {
+        return cloneData(await inflight.promise);
+      }
+    }
 
     // Do not set Content-Type if sending FormData (browser sets boundary automatically)
-    if (!(options.body instanceof FormData) && !headers['Content-Type']) {
+    if (!(requestOptions.body instanceof FormData) && !headers['Content-Type']) {
       headers['Content-Type'] = 'application/json';
     }
 
     // Attach JWT Bearer token if available
-    const token = auth.getToken();
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
     const config = {
-      ...options,
+      ...requestOptions,
       headers
     };
 
-    try {
-      const response = await fetch(url, config);
-      const data = await response.json().catch(() => null);
+    const epoch = this.cacheEpoch;
 
-      if (!response.ok) {
-        // If 401 Unauthorized occurs on an authenticated route, clear stale token
-        if (response.status === 401 && token) {
-          auth.logout();
-          // Optionally trigger redirect if on an authenticated page
-          if (window.location.pathname.includes('/student/') ||
-              window.location.pathname.includes('/instructor/') ||
-              window.location.pathname.includes('/admin/')) {
-            window.location.replace('../login.html');
+    const execute = async () => {
+      try {
+        const response = await fetch(url, config);
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          // If 401 Unauthorized occurs on an authenticated route, clear stale token
+          if (response.status === 401 && token) {
+            auth.logout();
+            this.clearCache();
+            // Optionally trigger redirect if on an authenticated page
+            if (window.location.pathname.includes('/student/') ||
+                window.location.pathname.includes('/instructor/') ||
+                window.location.pathname.includes('/admin/')) {
+              window.location.replace('../login.html');
+            }
           }
+
+          const errorMessage = data?.message || `Request failed with status ${response.status}`;
+          const error = new Error(errorMessage);
+          error.status = response.status;
+          error.data = data;
+          throw error;
         }
 
-        const errorMessage = data?.message || `Request failed with status ${response.status}`;
-        const error = new Error(errorMessage);
-        error.status = response.status;
-        error.data = data;
-        throw error;
-      }
+        // Any successful mutation invalidates cached reads before callers
+        // can issue their next request.
+        if (!isGet) {
+          this.clearCache();
+        } else if (cacheKey && this.cacheEpoch === epoch) {
+          this.memoryCache.set(cacheKey, {
+            data: cloneData(data),
+            expiresAt: Date.now() + cacheTtl
+          });
+        }
 
-      return data;
-    } catch (err) {
-      // Re-throw normalized error
-      throw err;
+        return data;
+      } catch (err) {
+        // Re-throw normalized error
+        throw err;
+      }
+    };
+
+    if (!cacheKey) {
+      return execute();
+    }
+
+    const entry = {
+      epoch: this.cacheEpoch,
+      promise: execute()
+    };
+    this.inflightGets.set(cacheKey, entry);
+
+    try {
+      return cloneData(await entry.promise);
+    } finally {
+      if (this.inflightGets.get(cacheKey) === entry) {
+        this.inflightGets.delete(cacheKey);
+      }
     }
   }
 
@@ -82,7 +158,7 @@ class ApiService {
     },
 
     getMe: () => {
-      return this.request('/auth/me');
+      return this.request('/auth/me', { cacheTtl: 30_000 });
     },
 
     changePassword: ({ currentPassword, newPassword }) => {
@@ -98,11 +174,11 @@ class ApiService {
   // ---------------------------------------------------------------------------
   categories = {
     getAll: () => {
-      return this.request('/categories');
+      return this.request('/categories', { cacheTtl: 300_000 });
     },
 
     getById: (categoryId) => {
-      return this.request(`/categories/${categoryId}`);
+      return this.request(`/categories/${categoryId}`, { cacheTtl: 300_000 });
     }
   };
 
@@ -119,15 +195,15 @@ class ApiService {
       if (params.difficulty) query.append('difficulty', params.difficulty);
 
       const qs = query.toString() ? `?${query.toString()}` : '';
-      return this.request(`/courses${qs}`);
+      return this.request(`/courses${qs}`, { cacheTtl: 60_000 });
     },
 
     getById: (courseId) => {
-      return this.request(`/courses/${courseId}`);
+      return this.request(`/courses/${courseId}`, { cacheTtl: 60_000 });
     },
 
     getCurriculum: (courseId) => {
-      return this.request(`/courses/${courseId}/modules`);
+      return this.request(`/courses/${courseId}/modules`, { cacheTtl: 60_000 });
     }
   };
 
@@ -154,11 +230,11 @@ class ApiService {
       if (params.status) query.append('status', params.status);
 
       const qs = query.toString() ? `?${query.toString()}` : '';
-      return this.request(`/enrollments/my-courses${qs}`);
+      return this.request(`/enrollments/my-courses${qs}`, { cacheTtl: 20_000 });
     },
 
     getStatus: (courseId) => {
-      return this.request(`/courses/${courseId}/enrollment`);
+      return this.request(`/courses/${courseId}/enrollment`, { cacheTtl: 20_000 });
     }
   };
 
@@ -167,11 +243,11 @@ class ApiService {
   // ---------------------------------------------------------------------------
   learning = {
     getLesson: (lessonId) => {
-      return this.request(`/lessons/${lessonId}`);
+      return this.request(`/lessons/${lessonId}`, { cacheTtl: 30_000 });
     },
 
     getLessonProgress: (lessonId) => {
-      return this.request(`/lessons/${lessonId}/progress`);
+      return this.request(`/lessons/${lessonId}/progress`, { cacheTtl: 30_000 });
     },
 
     updateLessonProgress: (lessonId, isCompleted) => {
@@ -182,7 +258,11 @@ class ApiService {
     },
 
     getCourseProgress: (courseId) => {
-      return this.request(`/courses/${courseId}/progress`);
+      return this.request(`/courses/${courseId}/progress`, { cacheTtl: 20_000 });
+    },
+
+    getCourseContent: (courseId) => {
+      return this.request(`/courses/${courseId}/learning`, { cacheTtl: 20_000 });
     }
   };
 
@@ -191,15 +271,15 @@ class ApiService {
   // ---------------------------------------------------------------------------
   dashboard = {
     getStudentDashboard: () => {
-      return this.request('/student/dashboard');
+      return this.request('/student/dashboard', { cacheTtl: 20_000 });
     },
 
     getAdminDashboard: () => {
-      return this.request('/admin/dashboard');
+      return this.request('/admin/dashboard', { cacheTtl: 15_000 });
     },
 
     getInstructorDashboard: () => {
-      return this.request('/instructor/dashboard');
+      return this.request('/instructor/dashboard', { cacheTtl: 15_000 });
     }
   };
 
@@ -208,7 +288,7 @@ class ApiService {
   // ---------------------------------------------------------------------------
   admin = {
     getDashboard: () => {
-      return this.request('/admin/dashboard');
+      return this.request('/admin/dashboard', { cacheTtl: 15_000 });
     },
 
     getUsers: (params = {}) => {
@@ -217,7 +297,7 @@ class ApiService {
       if (params.limit) query.append('limit', params.limit);
       if (params.role) query.append('role', params.role);
       const qs = query.toString() ? `?${query.toString()}` : '';
-      return this.request(`/users${qs}`);
+      return this.request(`/users${qs}`, { cacheTtl: 20_000 });
     },
 
     createInstructor: (data) => {
@@ -251,7 +331,7 @@ class ApiService {
       const query = new URLSearchParams();
       query.append('limit', params.limit || 100);
       if (params.status) query.append('status', params.status);
-      return this.request(`/admin/revisions?${query.toString()}`);
+      return this.request(`/admin/revisions?${query.toString()}`, { cacheTtl: 15_000 });
     },
 
     reviewRevision: (revisionId, { status, reviewComment }) => {
@@ -273,7 +353,7 @@ class ApiService {
       if (params.limit) query.append('limit', params.limit);
       if (params.status) query.append('status', params.status);
       const qs = query.toString() ? `?${query.toString()}` : '';
-      return this.request(`/admin/enrollments${qs}`);
+      return this.request(`/admin/enrollments${qs}`, { cacheTtl: 20_000 });
     }
   };
 
@@ -282,18 +362,18 @@ class ApiService {
   // ---------------------------------------------------------------------------
   instructor = {
     getDashboard: () => {
-      return this.request('/instructor/dashboard');
+      return this.request('/instructor/dashboard', { cacheTtl: 15_000 });
     },
 
     getCourses: (params = {}) => {
       const query = new URLSearchParams();
       query.append('limit', params.limit || 100);
       if (params.page) query.append('page', params.page);
-      return this.request(`/instructor/courses?${query.toString()}`);
+      return this.request(`/instructor/courses?${query.toString()}`, { cacheTtl: 20_000 });
     },
 
     getCourseDetails: (courseId) => {
-      return this.request(`/instructor/courses/${courseId}`);
+      return this.request(`/instructor/courses/${courseId}`, { cacheTtl: 20_000 });
     },
 
     createCourse: (data) => {
@@ -321,11 +401,11 @@ class ApiService {
       if (params.page) query.append('page', params.page);
       if (params.limit) query.append('limit', params.limit);
       const qs = query.toString() ? `?${query.toString()}` : '';
-      return this.request(`/instructor/students${qs}`);
+      return this.request(`/instructor/students${qs}`, { cacheTtl: 20_000 });
     },
 
     getRevisions: (courseId) => {
-      return this.request(`/courses/${courseId}/revisions`);
+      return this.request(`/courses/${courseId}/revisions`, { cacheTtl: 20_000 });
     },
 
     createRevision: (courseId) => {
@@ -335,7 +415,7 @@ class ApiService {
     },
 
     getRevisionById: (courseId, revisionId) => {
-      return this.request(`/courses/${courseId}/revisions/${revisionId}`);
+      return this.request(`/courses/${courseId}/revisions/${revisionId}`, { cacheTtl: 20_000 });
     },
 
     updateRevisionContent: (courseId, revisionId, contentSnapshot) => {
@@ -378,7 +458,7 @@ class ApiService {
   // ---------------------------------------------------------------------------
   profile = {
     getProfile: () => {
-      return this.request('/profile/me');
+      return this.request('/profile/me', { cacheTtl: 30_000 });
     },
 
     updateProfile: (data) => {

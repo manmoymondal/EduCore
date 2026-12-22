@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+@source "../";
+
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+}
