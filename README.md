@@ -643,7 +643,7 @@ stateDiagram-v2
 ### 4. Learning & Progress
 - Opening an enrolled course loads its curriculum structure from the public course details endpoint, then fetches each lesson's protected video URL and PDF materials through authenticated `GET /lessons/:id` alongside `GET /lessons/:id/progress`.
 - Public course endpoints expose curriculum metadata (module/lesson titles, descriptions, positions, durations) but never video URLs or material file URLs.
-- Lesson content is only available while the enrollment is `ACTIVE`: cancelling makes `GET /lessons/:id` and progress routes return `403`; re-enrolling restores access to preserved progress.
+- For students, lesson content is only available while the enrollment is `ACTIVE`: cancelling makes `GET /lessons/:id` and progress routes return `403`; re-enrolling restores access to preserved progress.
 - Toggling completion calls `PATCH /lessons/:id/progress` → upserts `LessonProgress` for the student's active enrollment.
 - Course progress is `completedLessons / totalLessons * 100` (0 when there are no lessons). `GET /student/dashboard` returns the 5 most recent active courses with progress; the student UI falls back to `GET /courses/:courseId/progress` for older active enrollments.
 
