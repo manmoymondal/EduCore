@@ -45,7 +45,7 @@ class ApiService {
           if (window.location.pathname.includes('/student/') ||
               window.location.pathname.includes('/instructor/') ||
               window.location.pathname.includes('/admin/')) {
-            window.location.replace('/login.html');
+            window.location.replace('../login.html');
           }
         }
 
@@ -247,14 +247,23 @@ class ApiService {
       });
     },
 
-    getRevisions: () => {
-      return this.request('/admin/revisions');
+    getRevisions: (params = {}) => {
+      const query = new URLSearchParams();
+      query.append('limit', params.limit || 100);
+      if (params.status) query.append('status', params.status);
+      return this.request(`/admin/revisions?${query.toString()}`);
     },
 
     reviewRevision: (revisionId, { status, reviewComment }) => {
       return this.request(`/admin/revisions/${revisionId}/review`, {
         method: 'PATCH',
         body: JSON.stringify({ status, reviewComment })
+      });
+    },
+
+    publishCourse: (courseId) => {
+      return this.request(`/admin/courses/${courseId}/publish`, {
+        method: 'PATCH'
       });
     },
 
@@ -276,8 +285,11 @@ class ApiService {
       return this.request('/instructor/dashboard');
     },
 
-    getCourses: () => {
-      return this.request('/instructor/courses');
+    getCourses: (params = {}) => {
+      const query = new URLSearchParams();
+      query.append('limit', params.limit || 100);
+      if (params.page) query.append('page', params.page);
+      return this.request(`/instructor/courses?${query.toString()}`);
     },
 
     getCourseDetails: (courseId) => {

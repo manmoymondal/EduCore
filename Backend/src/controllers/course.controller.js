@@ -323,20 +323,7 @@ export const getPublishedCourseById = async (req, res) => {
                                 title: true,
                                 description: true,
                                 duration: true,
-                                position: true,
-                                videoType: true,
-                                videoUrl: true,
-                                materials: {
-                                    orderBy: { createdAt: "asc" },
-                                    select: {
-                                        id: true,
-                                        title: true,
-                                        fileUrl: true,
-                                        originalFilename: true,
-                                        fileSize: true,
-                                        mimeType: true
-                                    }
-                                }
+                                position: true
                             }
                         }
                     }
@@ -697,9 +684,10 @@ export const getMyCourseDetails = async (req, res) => {
                     }
                 },
                 revisions: {
-                    orderBy: {
-                        submittedAt: "desc"
-                    },
+                    orderBy: [
+                        { submittedAt: { sort: "desc", nulls: "last" } },
+                        { createdAt: "desc" }
+                    ],
                     take: 1
                 },
                 _count: {
@@ -780,20 +768,7 @@ export const getCourseCurriculum = async (req, res) => {
                                 title: true,
                                 description: true,
                                 position: true,
-                                duration: true,
-                                videoType: true,
-                                videoUrl: true,
-                                materials: {
-                                    orderBy: { createdAt: "asc" },
-                                    select: {
-                                        id: true,
-                                        title: true,
-                                        fileUrl: true,
-                                        originalFilename: true,
-                                        fileSize: true,
-                                        mimeType: true
-                                    }
-                                }
+                                duration: true
                             }
                         }
                     }

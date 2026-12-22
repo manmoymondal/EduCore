@@ -1,15 +1,33 @@
 
 import { prisma } from "../config/db.js";
 
+const isValidUuid = (id) => {
+    return typeof id === "string" &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+};
+
+const invalidDescription = (description) => {
+    return description !== undefined &&
+        description !== null &&
+        typeof description !== "string";
+};
+
 // CREATE CATEGORY - ADMIN ONLY
 export const createCategory = async (req, res) => {
     try {
         const { name, description } = req.body;
 
-        if (!name || !name.trim()) {
+        if (typeof name !== "string" || !name.trim()) {
             return res.status(400).json({
                 success: false,
                 message: "Category name is required"
+            });
+        }
+
+        if (invalidDescription(description)) {
+            return res.status(400).json({
+                success: false,
+                message: "Category description must be a string"
             });
         }
 
@@ -82,6 +100,13 @@ export const getCategoryById = async (req, res) => {
     try {
         const { categoryId } = req.params;
 
+        if (!isValidUuid(categoryId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid category ID"
+            });
+        }
+
         const category = await prisma.category.findUnique({
             where: {
                 id: categoryId
@@ -125,6 +150,13 @@ export const updateCategory = async (req, res) => {
         const { categoryId } = req.params;
         const { name, description } = req.body;
 
+        if (!isValidUuid(categoryId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid category ID"
+            });
+        }
+
         if (name === undefined && description === undefined) {
             return res.status(400).json({
                 success: false,
@@ -132,10 +164,20 @@ export const updateCategory = async (req, res) => {
             });
         }
 
-        if (name !== undefined && !name.trim()) {
+        if (
+            name !== undefined &&
+            (typeof name !== "string" || !name.trim())
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Category name cannot be empty"
+            });
+        }
+
+        if (invalidDescription(description)) {
+            return res.status(400).json({
+                success: false,
+                message: "Category description must be a string"
             });
         }
 
@@ -188,6 +230,13 @@ export const updateCategory = async (req, res) => {
 export const deleteCategory = async (req, res) => {
     try {
         const { categoryId } = req.params;
+
+        if (!isValidUuid(categoryId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid category ID"
+            });
+        }
 
         const category = await prisma.category.findUnique({
             where: { id: categoryId }

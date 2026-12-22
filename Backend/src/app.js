@@ -16,6 +16,7 @@ import userRoutes from "./routes/user.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import uploadRoutes from "./routes/upload.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
+import { UPLOAD_ROOT } from "./config/uploads.js";
 
 const app = express();
 
@@ -32,7 +33,7 @@ app.use(express.urlencoded({ extended: true }));
 // Serve uploaded files
 app.use(
     "/uploads",
-    express.static(path.join(projectRoot, "uploads"))
+    express.static(UPLOAD_ROOT)
 );
 
 // API routes

@@ -5,6 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { prisma } from "../config/db.js";
+import { UPLOAD_ROOT } from "../config/uploads.js";
 
 const ALLOWED_TYPES = {
     VIDEO: {
@@ -101,8 +102,7 @@ const uploadAsset = (assetType) => {
             const filename = `${randomUUID()}.${extension}`;
 
             const destination = path.resolve(
-                process.cwd(),
-                "uploads",
+                UPLOAD_ROOT,
                 config.folder,
                 filename
             );

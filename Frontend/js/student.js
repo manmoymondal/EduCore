@@ -172,6 +172,7 @@ async function loadInitialData() {
 
     // 3. Fetch Dashboard Metrics & Enrollments
     let enrolledCourseIds = new Set();
+    const activeEnrollmentCourseIds = [];
     let dashboardRecentCourses = [];
     try {
       const dashRes = await api.dashboard.getStudentDashboard();
@@ -184,7 +185,11 @@ async function loadInitialData() {
       if (myCoursesRes?.data) {
         myCoursesRes.data.forEach(en => {
           if (en.status === 'ACTIVE') {
-            enrolledCourseIds.add(en.courseId || en.course?.id);
+            const id = en.courseId || en.course?.id;
+            if (id) {
+              enrolledCourseIds.add(id);
+              activeEnrollmentCourseIds.push(id);
+            }
           }
         });
       }
@@ -236,6 +241,27 @@ async function loadInitialData() {
             }
           }
         });
+
+        // The dashboard only includes the 5 most recent courses.
+        // Fetch progress for any older active enrollments so their cards stay accurate.
+        const missingProgressIds = activeEnrollmentCourseIds.filter(id =>
+          !id.startsWith('mock-') && !state.courses.find(c => c.id === id)?.progressSummary
+        );
+        await Promise.all(missingProgressIds.map(async (courseId) => {
+          try {
+            const progressRes = await api.learning.getCourseProgress(courseId);
+            const target = state.courses.find(c => c.id === courseId);
+            if (target && progressRes?.data) {
+              target.progressSummary = {
+                totalLessons: progressRes.data.totalLessons,
+                completedLessons: progressRes.data.completedLessons,
+                progressPercentage: progressRes.data.progressPercentage
+              };
+            }
+          } catch {
+            // Ignore individual progress failures; the course stays usable.
+          }
+        }));
       } else {
         // Fallback sample courses if database has no published courses yet
         loadFallbackSampleCourses(enrolledCourseIds);
@@ -1943,49 +1969,57 @@ export async function openCourseLearningPage(courseId, lessonId = null) {
     try {
       const detailsRes = await api.courses.getById(courseId);
       if (detailsRes?.data?.modules) {
-        let lessonNumber = 1;
-        const mappedLessons = [];
-
+        const lessonEntries = [];
         for (const mod of detailsRes.data.modules) {
           for (const les of mod.lessons || []) {
-            let progressRes = null;
-            try {
-              progressRes = await api.learning.getLessonProgress(les.id);
-            } catch {}
-
-            const rawVideoUrl = les.videoUrl || '';
-            const resolvedVideoUrl = rawVideoUrl
-              ? (rawVideoUrl.startsWith('http') ? rawVideoUrl : `${CONFIG.UPLOADS_BASE_URL}${rawVideoUrl}`)
-              : SAMPLE_VIDEOS.blazes;
-
-            mappedLessons.push({
-              id: les.id,
-              module: mod.title,
-              number: lessonNumber++,
-              title: les.title,
-              duration: les.duration ? `${les.duration} mins` : '15:00',
-              completed: progressRes?.data?.isCompleted ?? false,
-              videoType: les.videoType || (parseYouTubeId(rawVideoUrl) ? 'YOUTUBE' : 'UPLOAD'),
-              videoUrl: resolvedVideoUrl,
-              summary: les.description || course.description,
-              chapters: [
-                { time: 0, label: '00:00 — Introduction & Core Objectives' },
-                { time: 30, label: '00:30 — In-Depth Analysis' }
-              ],
-              pdfs: (les.materials || []).map(mat => ({
-                id: mat.id,
-                title: mat.title || `${les.title} Lecture Notes.pdf`,
-                size: mat.fileSize ? formatBytes(mat.fileSize) : '1.5 MB',
-                pages: 12,
-                fileUrl: mat.fileUrl ? (mat.fileUrl.startsWith('http') ? mat.fileUrl : `${CONFIG.UPLOADS_BASE_URL}${mat.fileUrl}`) : null,
-                highlights: [
-                  'Essential architectural patterns and key formulas.',
-                  'Recommended practice questions and exam highlights.'
-                ]
-              }))
-            });
+            lessonEntries.push({ mod, les });
           }
         }
+
+        const mappedLessons = await Promise.all(lessonEntries.map(async ({ mod, les }, index) => {
+          // Public course details only expose lesson metadata.
+          // Protected video URLs and materials require an active enrollment.
+          const [detailsResult, progressResult] = await Promise.allSettled([
+            api.learning.getLesson(les.id),
+            api.learning.getLessonProgress(les.id)
+          ]);
+
+          const lessonDetails = detailsResult.status === 'fulfilled' ? detailsResult.value?.data : null;
+          const progressData = progressResult.status === 'fulfilled' ? progressResult.value?.data : null;
+
+          const video = lessonDetails?.video || null;
+          const rawVideoUrl = video?.url || '';
+          const resolvedVideoUrl = rawVideoUrl
+            ? (rawVideoUrl.startsWith('http') ? rawVideoUrl : `${CONFIG.UPLOADS_BASE_URL}${rawVideoUrl}`)
+            : SAMPLE_VIDEOS.blazes;
+
+          return {
+            id: les.id,
+            module: mod.title,
+            number: index + 1,
+            title: les.title,
+            duration: les.duration ? `${les.duration} mins` : '15:00',
+            completed: progressData?.isCompleted ?? false,
+            videoType: video?.type || (parseYouTubeId(rawVideoUrl) ? 'YOUTUBE' : 'UPLOAD'),
+            videoUrl: resolvedVideoUrl,
+            summary: les.description || course.description,
+            chapters: [
+              { time: 0, label: '00:00 — Introduction & Core Objectives' },
+              { time: 30, label: '00:30 — In-Depth Analysis' }
+            ],
+            pdfs: (lessonDetails?.materials || []).map(mat => ({
+              id: mat.id,
+              title: mat.title || `${les.title} Lecture Notes.pdf`,
+              size: mat.fileSize ? formatBytes(mat.fileSize) : '1.5 MB',
+              pages: 12,
+              fileUrl: mat.fileUrl ? (mat.fileUrl.startsWith('http') ? mat.fileUrl : `${CONFIG.UPLOADS_BASE_URL}${mat.fileUrl}`) : null,
+              highlights: [
+                'Essential architectural patterns and key formulas.',
+                'Recommended practice questions and exam highlights.'
+              ]
+            }))
+          };
+        }));
 
         course.lessons = mappedLessons;
       }

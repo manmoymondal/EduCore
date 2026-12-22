@@ -7,7 +7,14 @@ export const registerStudent = async (req, res) => {
         const { name, email, password } = req.body;
 
         // 1. Validate required fields
-        if (!name || !email || !password) {
+        if (
+            typeof name !== "string" ||
+            !name.trim() ||
+            typeof email !== "string" ||
+            !email.trim() ||
+            typeof password !== "string" ||
+            !password
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Name, email and password are required"
@@ -94,14 +101,19 @@ export const registerStudent = async (req, res) => {
 };
 
 
-/---Login---/
+// --- Login ---
 
 export const loginStudent = async (req, res) => {
     try {
         const { email, password } = req.body;
 
         // 1. Validate input
-        if (!email || !password) {
+        if (
+            typeof email !== "string" ||
+            !email.trim() ||
+            typeof password !== "string" ||
+            !password
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Email and password are required"
@@ -223,14 +235,19 @@ export const getCurrentUser = async (req, res) => {
 };
 
 
-/--Changing Password--/
+// --- Changing Password ---
 
 export const changePassword = async (req, res) => {
     try {
         const { currentPassword, newPassword } = req.body;
 
         // 1. Validate input
-        if (!currentPassword || !newPassword) {
+        if (
+            typeof currentPassword !== "string" ||
+            !currentPassword ||
+            typeof newPassword !== "string" ||
+            !newPassword
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Current password and new password are required"

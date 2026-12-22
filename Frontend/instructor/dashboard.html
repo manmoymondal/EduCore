@@ -589,12 +589,8 @@
         window.location.replace('../login.html');
       });
 
-      await Promise.all([
-        loadCategories(),
-        loadDashboardStats()
-      ]);
-
-      switchInstructorTab('overview');
+      await loadCategories();
+      await switchInstructorTab('overview');
     });
 
     async function loadCategories() {
@@ -658,6 +654,7 @@
       `;
 
       if (tabName === 'overview') {
+        await loadDashboardStats();
         container.innerHTML = renderOverviewTab();
       } else if (tabName === 'courses') {
         await loadMyCourses();
@@ -1634,6 +1631,7 @@
       const statusText = document.getElementById('video-upload-status-text');
       const assetInput = document.getElementById('lesson-video-asset-id');
 
+      document.getElementById('video-upload-spinner')?.classList.remove('hidden');
       statusDiv.classList.remove('hidden');
       statusText.textContent = `Uploading "${file.name}" (${(file.size / 1024 / 1024).toFixed(1)} MB)...`;
       assetInput.value = '';
@@ -1839,6 +1837,10 @@
     window.handleSubmitRevision = async (courseId, revisionId) => {
       if (!confirm('Submit this curriculum revision for Administrator approval? Once submitted, it cannot be edited until reviewed.')) return;
       try {
+        // Persist any unsaved curriculum edits before submitting.
+        if (state.editingSnapshot && state.activeRevision?.id === revisionId) {
+          await api.instructor.updateRevisionContent(courseId, revisionId, state.editingSnapshot);
+        }
         await api.instructor.submitRevision(courseId, revisionId);
         showToast('Revision submitted to Admin for review!');
         await openRevisionModal(courseId);

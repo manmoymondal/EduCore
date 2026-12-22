@@ -4,7 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
-const uploadRoot = path.resolve(process.cwd(), "uploads");
+import { UPLOAD_ROOT } from "../config/uploads.js";
+
+const uploadRoot = UPLOAD_ROOT;
 
 const createUploader = (folder, maxSize) => {
     const destination = path.join(uploadRoot, folder);

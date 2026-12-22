@@ -329,7 +329,7 @@
   <script type="module">
     import { api } from '../js/api.js';
     import { auth } from '../js/auth.js';
-    import { formatDate, showToast, getInitials } from '../js/utils.js';
+    import { formatDate, showToast, getInitials, escapeHtml } from '../js/utils.js';
 
     // Verify Admin authentication
     if (!auth.requireAuth('ADMIN', '../login.html')) {
@@ -367,8 +367,7 @@
         window.location.replace('../login.html');
       });
 
-      await loadDashboardStats();
-      switchAdminTab('overview');
+      await switchAdminTab('overview');
     });
 
     async function loadDashboardStats() {
@@ -376,6 +375,8 @@
         const res = await api.admin.getDashboard();
         if (res?.data) {
           state.stats = res.data;
+          const badge = document.getElementById('tab-badge-revisions');
+          if (badge) badge.textContent = state.stats.pendingRevisions ?? 0;
         }
       } catch (err) {
         console.warn('Could not load admin stats from server:', err);
@@ -405,6 +406,7 @@
       `;
 
       if (tabName === 'overview') {
+        await loadDashboardStats();
         container.innerHTML = renderOverviewTab();
       } else if (tabName === 'revisions') {
         await loadRevisions();
@@ -575,8 +577,8 @@
                     </span>
                     <span class="text-xs text-slate-400">Submitted ${formatDate(rev.submittedAt || rev.createdAt)}</span>
                   </div>
-                  <h3 class="text-base font-bold text-slate-900">${rev.course?.title || 'Course Revision'}</h3>
-                  <p class="text-xs text-slate-500 mt-0.5">Instructor: ${rev.course?.instructor?.name || 'Faculty Member'}</p>
+                  <h3 class="text-base font-bold text-slate-900">${escapeHtml(rev.course?.title || 'Course Revision')}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Instructor: ${escapeHtml(rev.course?.instructor?.name || 'Faculty Member')}</p>
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
@@ -639,8 +641,8 @@
                   ${state.users.map(u => `
                     <tr class="hover:bg-slate-50/60">
                       <td class="py-3 px-4">
-                        <div class="font-bold text-slate-900">${u.name}</div>
-                        <div class="text-[11px] text-slate-500">${u.email}</div>
+                        <div class="font-bold text-slate-900">${escapeHtml(u.name)}</div>
+                        <div class="text-[11px] text-slate-500">${escapeHtml(u.email)}</div>
                       </td>
                       <td class="py-3 px-4">
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -719,8 +721,8 @@
             ${state.categories.map(c => `
               <div class="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex flex-col justify-between gap-3">
                 <div>
-                  <h3 class="text-base font-bold text-slate-900">${c.name}</h3>
-                  <p class="text-xs text-slate-500 mt-1">${c.description || 'General course category'}</p>
+                  <h3 class="text-base font-bold text-slate-900">${escapeHtml(c.name)}</h3>
+                  <p class="text-xs text-slate-500 mt-1">${escapeHtml(c.description || 'General course category')}</p>
                 </div>
                 <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
                   <span class="text-xs text-slate-500 font-medium">
@@ -777,14 +779,14 @@
                   ${state.enrollments.map(en => `
                     <tr class="hover:bg-slate-50/60">
                       <td class="py-3 px-4 font-bold text-slate-900">
-                        ${en.student?.name || 'Student'}
-                        <div class="text-[11px] text-slate-400 font-normal">${en.student?.email || ''}</div>
+                        ${escapeHtml(en.student?.name || 'Student')}
+                        <div class="text-[11px] text-slate-400 font-normal">${escapeHtml(en.student?.email || '')}</div>
                       </td>
                       <td class="py-3 px-4 text-slate-800 font-medium">
-                        ${en.course?.title || 'Course'}
+                        ${escapeHtml(en.course?.title || 'Course')}
                       </td>
                       <td class="py-3 px-4 text-slate-600">
-                        ${en.course?.instructor?.name || 'Instructor'}
+                        ${escapeHtml(en.course?.instructor?.name || 'Instructor')}
                       </td>
                       <td class="py-3 px-4">
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -915,17 +917,45 @@
 
     window.submitRevisionReview = async (decision) => {
       const comment = document.getElementById('review-comment-input').value.trim();
+      const revision = state.revisions.find(rev => rev.id === state.activeReviewRevisionId);
+      const courseId = revision?.course?.id;
+      const shouldPublish = decision === 'APPROVED' && revision?.course?.status === 'DRAFT';
+
       try {
         await api.admin.reviewRevision(state.activeReviewRevisionId, {
           status: decision,
           reviewComment: comment || undefined
         });
-        showToast(`Revision ${decision.toLowerCase()} successfully!`);
-        closeReviewModal();
-        await loadRevisions();
-        if (state.activeTab === 'revisions') switchAdminTab('revisions');
       } catch (err) {
         showToast(err.message || 'Could not submit review', 'error');
+        return;
+      }
+
+      let published = false;
+      let publishError = null;
+
+      if (shouldPublish) {
+        try {
+          await api.admin.publishCourse(courseId);
+          published = true;
+        } catch (err) {
+          publishError = err;
+        }
+      }
+
+      closeReviewModal();
+      await loadDashboardStats();
+      await loadRevisions();
+      if (state.activeTab === 'revisions') await switchAdminTab('revisions');
+
+      if (publishError) {
+        showToast(`Revision approved, but publishing failed: ${publishError.message}`, 'error');
+      } else if (decision === 'APPROVED') {
+        showToast(published
+          ? 'Revision approved and course published successfully!'
+          : 'Revision approved successfully!');
+      } else {
+        showToast('Revision rejected successfully!');
       }
     };
   </script>

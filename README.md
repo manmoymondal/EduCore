@@ -615,7 +615,8 @@ stateDiagram-v2
   - otherwise create a new `ACTIVE` enrollment.
 
 ### 4. Learning & Progress
-- Opening a course loads published course modules/lessons/video/materials, then fetches per-lesson progress.
+- Opening an enrolled course loads its curriculum structure from the public course details endpoint, then fetches each lesson's protected video URL and PDF materials through `GET /lessons/:id` alongside per-lesson progress.
+- Public course endpoints expose curriculum metadata (module/lesson titles, descriptions, durations) but never video URLs or material file URLs.
 - Toggling completion calls `PATCH /lessons/:id/progress` → upserts `LessonProgress` for the student's active enrollment.
 - `GET /student/dashboard` computes per-course completion (`completedLessons / totalLessons`), which the frontend also uses for enrolled-course cards before opening the player.
 
@@ -631,7 +632,7 @@ stateDiagram-v2
 - **Config** (`js/config.js`): single source of truth for `API_BASE_URL`, `UPLOADS_BASE_URL`, page size, and `localStorage` keys:
   - `elearning_token`, `elearning_user`, `elearning_notes_<lessonId>`, `elearning_active_tab`, `elearning_active_course_id`, `elearning_active_lesson_id`.
 - **Auth** (`js/auth.js`): token/user helpers plus `requireAuth(role, loginPath)` route guard — redirects unauthenticated users to login (saving the intended URL in `sessionStorage.redirect_after_login`) and wrong-role users to their own portal.
-- **API client** (`js/api.js`): `ApiService.request()` wraps `fetch`, injects `Content-Type: application/json` (skipped for `FormData`), adds the Bearer token, normalizes errors (`err.status`, `err.data`), and on `401` clears the session and redirects to `/login.html` from protected pages. Domain groups: `api.auth`, `api.categories`, `api.courses`, `api.enrollments`, `api.learning`, `api.dashboard`, `api.admin`, `api.instructor`, `api.profile`, `api.uploads`.
+- **API client** (`js/api.js`): `ApiService.request()` wraps `fetch`, injects `Content-Type: application/json` (skipped for `FormData`), adds the Bearer token, normalizes errors (`err.status`, `err.data`), and on `401` clears the session and redirects to `../login.html` from protected pages. Domain groups: `api.auth`, `api.categories`, `api.courses`, `api.enrollments`, `api.learning`, `api.dashboard`, `api.admin`, `api.instructor`, `api.profile`, `api.uploads`.
 - **Pages:**
   - `login.html` + `js/login.js`
   - `register.html` + `js/register.js` (auto-logs in after registration)
@@ -650,6 +651,7 @@ stateDiagram-v2
 - JWTs are verified with expiry checks; the user is reloaded from the database on each request so deactivated or deleted accounts are rejected immediately.
 - Role-based authorization (`ADMIN`, `INSTRUCTOR`, `STUDENT`) is enforced on every sensitive route.
 - Instructors can only access and modify resources they own (courses, revisions, curriculum, lesson content).
+- Lesson videos and PDF materials are only returned by `GET /lessons/:id` to an actively enrolled student (or the owning instructor / an admin); public course endpoints omit protected URLs.
 - Uploads are validated by content (magic bytes) and size limits; stored filenames are replaced with UUIDs.
 - Database access goes through Prisma's parameterized queries.
 - File sizes (Prisma `BigInt`) are serialized safely in API responses.

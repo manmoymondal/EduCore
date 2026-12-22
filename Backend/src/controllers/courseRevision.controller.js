@@ -980,6 +980,7 @@ export const getRevisionsForAdmin = async (req, res) => {
                         select: {
                             id: true,
                             title: true,
+                            status: true,
                             instructorId: true,
                             instructor: {
                                 select: {
