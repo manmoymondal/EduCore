@@ -10,7 +10,6 @@ import {
 
 import { authenticate } from "../middlewares/authenticate.js";
 import { authorize } from "../middlewares/authorize.js";
-import { cacheResponse } from "../middlewares/cacheResponse.js";
 
 const router = express.Router();
 
@@ -34,7 +33,6 @@ router.get(
     "/enrollments/my-courses",
     authenticate,
     authorize("STUDENT"),
-    cacheResponse(20_000),
     getMyEnrollments
 );
 
@@ -42,7 +40,6 @@ router.get(
     "/courses/:courseId/enrollment",
     authenticate,
     authorize("STUDENT"),
-    cacheResponse(20_000),
     getMyEnrollmentStatus
 );
 
@@ -52,7 +49,6 @@ router.get(
     "/admin/enrollments",
     authenticate,
     authorize("ADMIN"),
-    cacheResponse(20_000),
     getAllEnrollments
 );
 

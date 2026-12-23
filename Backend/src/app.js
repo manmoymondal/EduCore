@@ -16,8 +16,6 @@ import profileRoutes from "./routes/profile.routes.js";
 import uploadRoutes from "./routes/upload.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
 import { UPLOAD_ROOT } from "./config/uploads.js";
-import { responseCache } from "./utils/cache.js";
-import { clearAuthUserCache } from "./middlewares/authenticate.js";
 
 const app = express();
 
@@ -31,39 +29,6 @@ const frontendRoot = path.resolve(projectRoot, "..", "Frontend");
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// Clear response and authenticated-user caches before a successful mutating
-// request finishes, so subsequent reads see fresh data immediately.
-const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-app.use((req, res, next) => {
-    if (!MUTATING_METHODS.has(req.method)) {
-        return next();
-    }
-
-    let invalidated = false;
-    const invalidate = () => {
-        if (invalidated) return;
-        invalidated = true;
-        responseCache.clear();
-        clearAuthUserCache();
-    };
-
-    const originalJson = res.json.bind(res);
-    res.json = (body) => {
-        if (res.statusCode >= 200 && res.statusCode < 400) {
-            invalidate();
-        }
-        return originalJson(body);
-    };
-
-    res.on("finish", () => {
-        if (res.statusCode >= 200 && res.statusCode < 400) {
-            invalidate();
-        }
-    });
-
-    return next();
-});
 
 // Serve uploaded files
 app.use(

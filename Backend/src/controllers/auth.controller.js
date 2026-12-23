@@ -120,7 +120,7 @@ export const loginStudent = async (req, res) => {
             });
         }
 
-        // 2. Find user by email
+        // 2. Find user by normalized email
         const normalizedEmail = email.trim().toLowerCase();
 
         const user = await prisma.user.findUnique({

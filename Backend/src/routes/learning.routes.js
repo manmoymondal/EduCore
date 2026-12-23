@@ -9,14 +9,12 @@ import {
 
 import { authenticate } from "../middlewares/authenticate.js";
 import { authorize } from "../middlewares/authorize.js";
-import { cacheResponse } from "../middlewares/cacheResponse.js";
 
 const router = express.Router();
 
 router.get(
     "/lessons/:lessonId",
     authenticate,
-    cacheResponse(30_000),
     getLessonDetails
 );
 
@@ -24,7 +22,6 @@ router.get(
     "/lessons/:lessonId/progress",
     authenticate,
     authorize("STUDENT"),
-    cacheResponse(30_000),
     getLessonProgress
 );
 
@@ -39,14 +36,12 @@ router.get(
     "/courses/:courseId/progress",
     authenticate,
     authorize("STUDENT"),
-    cacheResponse(30_000),
     getCourseProgress
 );
 
 router.get(
     "/courses/:courseId/learning",
     authenticate,
-    cacheResponse(30_000),
     getCourseLearningContent
 );
 

@@ -61,8 +61,6 @@ flowchart LR
     subgraph Platform["EduCore Backend"]
         direction TB
         API["Express REST API<br/>/api/v1 · JWT auth"]
-        CACHES["In-memory TTL caches<br/>GET responses · auth users"]
-        API --> CACHES
     end
 
     subgraph Data["Data & Media"]
@@ -81,7 +79,6 @@ flowchart LR
     classDef instructor fill:#e0e7ff,stroke:#4f46e5,color:#312e81,stroke-width:2px
     classDef admin fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
     classDef api fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e,stroke-width:2px
-    classDef cache fill:#cffafe,stroke:#0891b2,color:#164e63,stroke-width:2px
     classDef database fill:#f3e8ff,stroke:#9333ea,color:#581c87,stroke-width:2px
     classDef files fill:#ffe4e6,stroke:#e11d48,color:#881337,stroke-width:2px
 
@@ -89,7 +86,6 @@ flowchart LR
     class INSTRUCTOR,IP instructor
     class ADMIN,AP admin
     class API api
-    class CACHES cache
     class DB database
     class FILES files
 
@@ -153,7 +149,7 @@ flowchart LR
 
 ## Architecture
 
-The system is a decoupled **two-tier** application: a JSON REST API with short-lived in-memory caches and a static single-page-per-role frontend. The frontend never talks to the database directly.
+The system is a decoupled **two-tier** application: a JSON REST API and a static single-page-per-role frontend. The frontend never talks to the database directly.
 
 ### System Diagram
 
@@ -164,7 +160,7 @@ flowchart LR
         UI["HTML Pages<br/>login · register · index"]
         SPA["Role Portals<br/>student · instructor · admin"]
         JS["JS Modules<br/>config · auth · api · utils<br/>login · register · student"]
-        LS["localStorage + Memory Cache<br/>JWT · user · notes · GET responses"]
+        LS["localStorage<br/>JWT · user · notes"]
         ASSETS["Local Static Assets<br/>Tailwind CSS · Lucide · Inter"]
 
         UI --> JS
@@ -176,17 +172,15 @@ flowchart LR
 
     subgraph Server["Backend (Express 5)"]
         direction TB
-        MW["Global Middleware<br/>cors · JSON · urlencoded<br/>cache invalidation"]
+        MW["Global Middleware<br/>cors · JSON · urlencoded"]
         ROUTES["Route Modules<br/>auth · users · categories · courses ·<br/>enrollments · learning · uploads · profile · dashboard"]
         AUTH["Auth Middleware<br/>authenticate → authorize(roles)"]
-        CACHE["GET Response Cache<br/>in-memory TTL · user + URL key"]
         CTRL["Controllers<br/>validation + business logic"]
         STATIC["Static /uploads"]
 
         MW --> ROUTES
         ROUTES --> AUTH
-        AUTH --> CACHE
-        CACHE --> CTRL
+        AUTH --> CTRL
     end
 
     subgraph Infra["Data & Media"]
@@ -200,7 +194,6 @@ flowchart LR
     SWAGGER["Swagger UI<br/>/api-docs"]
 
     JS -- "fetch JSON / FormData<br/>Authorization: Bearer JWT" --> MW
-    CACHE -. "HIT: skip database" .-> JS
     CTRL --> PRISMA
     CTRL --> DISK
     MW --> STATIC --> DISK
@@ -209,7 +202,6 @@ flowchart LR
     classDef client fill:#ccfbf1,stroke:#0d9488,color:#134e4a,stroke-width:2px
     classDef storage fill:#d1fae5,stroke:#059669,color:#064e3b,stroke-width:2px
     classDef backend fill:#e0e7ff,stroke:#4f46e5,color:#312e81,stroke-width:2px
-    classDef cache fill:#cffafe,stroke:#0891b2,color:#164e63,stroke-width:2px
     classDef prisma fill:#ede9fe,stroke:#7c3aed,color:#4c1d95,stroke-width:2px
     classDef database fill:#f3e8ff,stroke:#9333ea,color:#581c87,stroke-width:2px
     classDef disk fill:#ffe4e6,stroke:#e11d48,color:#881337,stroke-width:2px
@@ -218,7 +210,6 @@ flowchart LR
     class UI,SPA,JS,ASSETS client
     class LS storage
     class MW,ROUTES,AUTH,CTRL,STATIC backend
-    class CACHE cache
     class PRISMA prisma
     class DB database
     class DISK disk
@@ -235,62 +226,32 @@ flowchart LR
 sequenceDiagram
     autonumber
     participant B as Browser (api.js)
-    participant E as Express + cacheResponse
+    participant E as Express App
     participant A as authenticate
     participant Z as authorize(role)
     participant C as Controller
     participant P as Prisma
     participant D as PostgreSQL
 
-    rect rgba(16, 185, 129, 0.16)
-        Note over B: Browser GET cache + in-flight dedupe
-        alt Fresh GET entry
-            B-->>B: Return cloned data (no network)
-        else Cache miss or mutation
-            B->>E: HTTP request + Authorization: Bearer JWT
-        end
-    end
-
-    rect rgba(79, 70, 229, 0.14)
-        Note over E,A: Protected route authentication
-        E->>A: authenticate
-        A->>A: Verify signature & expiry (JWT_SECRET)
-        alt User in auth cache (30s TTL)
-            A->>A: Reuse cached user
-        else Cache miss or in-flight lookup
-            A->>P: Load user by decoded.sub
-            P->>D: SELECT user
-            D-->>P: User row
-            P-->>A: User record
-            A->>A: Store user in auth cache
-        end
-        A->>A: Reject if missing or inactive
-        A->>Z: Attach req.user, next()
-    end
-
-    rect rgba(245, 158, 11, 0.18)
-        Note over Z,E: Role check + response cache
-        Z->>Z: Check req.user.role against allowed roles
-        Z->>E: next() → cacheResponse
-        alt GET cache hit (same user + URL)
-            E-->>B: Cached JSON (X-Cache: HIT)
-        else GET miss or mutation
-            E->>C: next()
-            C->>C: Validate params/body
-            C->>P: Query / mutate
-            P->>D: SQL
-            D-->>P: Result
-            P-->>C: Data
-            C-->>E: res.json({ success, message, data })
-            opt 2xx GET
-                E->>E: Cache response (20–60s)
-            end
-            E-->>B: JSON response
-        end
-    end
-
-    Note over E: Successful mutation clears response cache + auth user cache
-    Note over B,E: 401 → api.js clears session and redirects to login on protected pages
+    B->>E: HTTP request + Authorization: Bearer JWT
+    E->>A: Match route middleware
+    A->>A: Verify signature & expiry (JWT_SECRET)
+    A->>P: Load user by decoded.sub
+    P->>D: SELECT user
+    D-->>P: User row
+    P-->>A: User record
+    A->>A: Reject if missing or inactive
+    A->>Z: Attach req.user, next()
+    Z->>Z: Check req.user.role against allowed roles
+    Z->>C: next()
+    C->>C: Validate params/body and ownership
+    C->>P: Query / mutate
+    P->>D: SQL
+    D-->>P: Result
+    P-->>C: Data
+    C-->>E: res.json({ success, message, data })
+    E-->>B: JSON response
+    Note over B,E: 401 → api.js clears token and redirects to login for protected pages
 ```
 
 ### Data Model (ER Diagram)
@@ -755,7 +716,7 @@ Files are validated by content (magic bytes), stored in `Backend/uploads/<type>/
 1. Student registers (`POST /auth/register`) → bcrypt hash (12 rounds) + `StudentProfile` created.
 2. Login (`POST /auth/login`) → checks password + `isActive`, signs JWT `{ sub: userId, role }` (expires in `1d`). Deactivated accounts receive `403`.
 3. Frontend stores token + user in `localStorage`, attaches `Authorization: Bearer` on every request via `api.js`.
-4. On any protected route, `authenticate` verifies the JWT, then loads the user through a 30-second in-memory cache (with in-flight lookup deduplication) that is cleared after every successful mutation. Missing or deactivated accounts are rejected, and active users are attached as `req.user`.
+4. On any protected route, `authenticate` verifies the JWT, then loads the current user from the database. Missing or deactivated accounts are rejected, and active users are attached as `req.user`.
 5. `authorize(...roles)` enforces role access per route. A missing/invalid/expired token returns `401`; on protected pages `api.js` clears the stored session and returns to `../login.html`.
 
 ### 2. Course Publication (Revision Workflow)
@@ -830,7 +791,7 @@ Course status (`DRAFT` / `PUBLISHED`) and revision status (`DRAFT` / `PENDING` /
   - Active keys: `elearning_token`, `elearning_user`, `elearning_notes_<lessonId>`.
   - Reserve keys defined in config: `elearning_active_tab`, `elearning_active_course_id`, `elearning_active_lesson_id`.
 - **Auth** (`js/auth.js`): token/user helpers plus `requireAuth(role, loginPath)` route guard — redirects unauthenticated users to login (saving the intended URL in `sessionStorage.redirect_after_login`, consumed by `login.js`) and wrong-role users to their own portal.
-- **API client** (`js/api.js`): `ApiService.request()` wraps `fetch`, injects `Content-Type: application/json` (skipped for `FormData`), adds the Bearer token, normalizes errors (`err.status`, `err.data`), and on `401` clears the session and redirects to `../login.html` from protected pages. GET responses are cached in browser memory per token/endpoint (`cacheTtl`) with in-flight deduplication; caches clear after successful mutations or authentication changes. Domain groups: `api.auth`, `api.categories`, `api.courses`, `api.enrollments`, `api.learning`, `api.dashboard`, `api.admin`, `api.instructor`, `api.profile`, `api.uploads`.
+- **API client** (`js/api.js`): `ApiService.request()` wraps `fetch`, injects `Content-Type: application/json` (skipped for `FormData`), adds the Bearer token, normalizes errors (`err.status`, `err.data`), and on `401` clears the session and redirects to `../login.html` from protected pages. Domain groups: `api.auth`, `api.categories`, `api.courses`, `api.enrollments`, `api.learning`, `api.dashboard`, `api.admin`, `api.instructor`, `api.profile`, `api.uploads`.
 - **Pages:**
   - `login.html` + `js/login.js` — redirects already-authenticated users to their role portal.
   - `register.html` + `js/register.js` — auto-logs in after registration.
@@ -846,7 +807,7 @@ Course status (`DRAFT` / `PUBLISHED`) and revision status (`DRAFT` / `PENDING` /
 ### Implemented Controls
 
 - Passwords are hashed with bcrypt (12 rounds) and never returned by the API.
-- JWTs expire after `1d`; protected requests reload the user through a 30-second in-memory cache (cleared after every successful mutation) so deactivated, deleted, or role-changed accounts are handled immediately.
+- JWTs expire after `1d`; protected requests reload the current user from the database so deactivated, deleted, or role-changed accounts are handled immediately.
 - Role-based authorization (`ADMIN`, `INSTRUCTOR`, `STUDENT`) is enforced on every sensitive route.
 - Instructors can only access and modify resources they own (courses, revisions, curriculum, lesson content).
 - Lesson videos and PDF materials are only returned by `GET /lessons/:id` to an actively enrolled student (or the owning instructor / an admin); public course endpoints omit protected URLs. Uploaded files are served as static assets from `/uploads/...` with UUID filenames rather than signed, expiring URLs.

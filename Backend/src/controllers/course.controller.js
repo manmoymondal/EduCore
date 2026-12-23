@@ -1,4 +1,3 @@
-
 import { prisma } from "../config/db.js";
 
 const VALID_DIFFICULTIES = [
