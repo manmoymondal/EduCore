@@ -100,7 +100,7 @@ flowchart LR
     style Data fill:#faf5ff,stroke:#d8b4fe,color:#6b21a8
 ```
 
-Color distinguishes the three roles and shared infrastructure; every node also has a text label.
+
 
 ---
 

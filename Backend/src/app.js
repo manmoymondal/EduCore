@@ -25,6 +25,7 @@ const app = express();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, "..");
+const frontendRoot = path.resolve(projectRoot, "..", "Frontend");
 
 // Middleware
 app.use(cors());
@@ -110,5 +111,9 @@ app.get("/api/v1/health", (req, res) => {
         message: "EduCore API is running"
     });
 });
+
+// Serve the static frontend from the same origin as the API.
+// This allows local use via http://localhost:5000 and a single ngrok tunnel.
+app.use(express.static(frontendRoot));
 
 export default app;
