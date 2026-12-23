@@ -39,21 +39,21 @@ Students can browse and enroll in published courses, watch video lessons, downlo
 flowchart LR
     subgraph StudentLane["Student"]
         direction TB
-        STUDENT["🎓 Student"]
+        STUDENT[" Student"]
         SP["Student Portal<br/>browse · enroll · learn"]
         STUDENT --> SP
     end
 
     subgraph InstructorLane["Instructor"]
         direction TB
-        INSTRUCTOR["🧑‍🏫 Instructor"]
+        INSTRUCTOR[" Instructor"]
         IP["Instructor Studio<br/>author · upload · revise"]
         INSTRUCTOR --> IP
     end
 
     subgraph AdminLane["Admin"]
         direction TB
-        ADMIN["🛡️ Admin"]
+        ADMIN[" Admin"]
         AP["Admin Console<br/>review · publish · manage"]
         ADMIN --> AP
     end
