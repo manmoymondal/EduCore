@@ -70,12 +70,6 @@ const state = {
   courses: [],
   categories: ['All'],
   dashboardStats: {
-    enrolledCourses: 0,
-    completedCourses: 0,
-    recentCourses: []
-  },
-  cachedCourseDetails: {},
-  cachedLessons: {},
   navInteracted: false,
   lessonProgress: {}, // { [lessonId]: boolean }
   courseProgress: {}, // { [courseId]: { totalLessons, completedLessons, progressPercentage } }
