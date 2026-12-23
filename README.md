@@ -8,6 +8,7 @@ Students can browse and enroll in published courses, watch video lessons, downlo
 
 ## Table of Contents
 
+- [Platform at a Glance](#platform-at-a-glance)
 - [Features](#features)
 - [Tech Stack](#tech-stack)
 - [Architecture](#architecture)
@@ -29,6 +30,77 @@ Students can browse and enroll in published courses, watch video lessons, downlo
 - [Security](#security)
 - [Troubleshooting](#troubleshooting)
 - [License](#license)
+
+---
+
+## Platform at a Glance
+
+```mermaid
+flowchart LR
+    subgraph StudentLane["Student"]
+        direction TB
+        STUDENT["🎓 Student"]
+        SP["Student Portal<br/>browse · enroll · learn"]
+        STUDENT --> SP
+    end
+
+    subgraph InstructorLane["Instructor"]
+        direction TB
+        INSTRUCTOR["🧑‍🏫 Instructor"]
+        IP["Instructor Studio<br/>author · upload · revise"]
+        INSTRUCTOR --> IP
+    end
+
+    subgraph AdminLane["Admin"]
+        direction TB
+        ADMIN["🛡️ Admin"]
+        AP["Admin Console<br/>review · publish · manage"]
+        ADMIN --> AP
+    end
+
+    subgraph Platform["EduCore Backend"]
+        direction TB
+        API["Express REST API<br/>/api/v1 · JWT auth"]
+        CACHES["In-memory TTL caches<br/>GET responses · auth users"]
+        API --> CACHES
+    end
+
+    subgraph Data["Data & Media"]
+        direction TB
+        DB[("Neon PostgreSQL<br/>via Prisma")]
+        FILES[("Local uploads<br/>videos · PDFs · images")]
+    end
+
+    SP --> API
+    IP --> API
+    AP --> API
+    API --> DB
+    API --> FILES
+
+    classDef student fill:#d1fae5,stroke:#059669,color:#064e3b,stroke-width:2px
+    classDef instructor fill:#e0e7ff,stroke:#4f46e5,color:#312e81,stroke-width:2px
+    classDef admin fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef api fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e,stroke-width:2px
+    classDef cache fill:#cffafe,stroke:#0891b2,color:#164e63,stroke-width:2px
+    classDef database fill:#f3e8ff,stroke:#9333ea,color:#581c87,stroke-width:2px
+    classDef files fill:#ffe4e6,stroke:#e11d48,color:#881337,stroke-width:2px
+
+    class STUDENT,SP student
+    class INSTRUCTOR,IP instructor
+    class ADMIN,AP admin
+    class API api
+    class CACHES cache
+    class DB database
+    class FILES files
+
+    style StudentLane fill:#ecfdf5,stroke:#6ee7b7,color:#065f46
+    style InstructorLane fill:#eef2ff,stroke:#a5b4fc,color:#3730a3
+    style AdminLane fill:#fffbeb,stroke:#fcd34d,color:#92400e
+    style Platform fill:#f0f9ff,stroke:#7dd3fc,color:#0c4a6e
+    style Data fill:#faf5ff,stroke:#d8b4fe,color:#6b21a8
+```
+
+Color distinguishes the three roles and shared infrastructure; every node also has a text label.
 
 ---
 
@@ -74,55 +146,88 @@ Students can browse and enroll in published courses, watch video lessons, downlo
 | **Authentication** | JWT (`jsonwebtoken`), `bcryptjs` password hashing |
 | **File uploads** | `multer` (disk storage) + `file-type` (magic-byte MIME detection) |
 | **API docs** | OpenAPI 3 spec (`Backend/docs/openapi.yaml`) served via `swagger-ui-express` |
-| **Frontend** | Vanilla HTML + CSS + ES Module JavaScript (no build step) |
-| **UI libraries** | Tailwind CSS (CDN), Lucide icons (CDN), Inter font |
+| **Frontend** | Vanilla HTML + CSS + ES Module JavaScript (no runtime bundler) |
+| **UI libraries** | Tailwind CSS v4 (prebuilt local CSS), Lucide 1.95 (local bundle), Inter (self-hosted woff2) |
 | **Frontend hosting** | Any static file server (e.g. `python3 -m http.server`) |
 
 ---
 
 ## Architecture
 
-The system is a decoupled **two-tier** application: a stateless JSON REST API and a static single-page-per-role frontend. The frontend never talks to the database directly.
+The system is a decoupled **two-tier** application: a JSON REST API with short-lived in-memory caches and a static single-page-per-role frontend. The frontend never talks to the database directly.
 
 ### System Diagram
 
 ```mermaid
 flowchart LR
     subgraph Client["Browser (Static Frontend)"]
-        UI["HTML Pages<br/>login, register, index"]
-        SPA["Role Portals<br/>student/, instructor/, admin/"]
-        JS["JS Modules<br/>config · auth · api · utils · login · register · student"]
-        LS["localStorage<br/>JWT + user + notes"]
+        direction TB
+        UI["HTML Pages<br/>login · register · index"]
+        SPA["Role Portals<br/>student · instructor · admin"]
+        JS["JS Modules<br/>config · auth · api · utils<br/>login · register · student"]
+        LS["localStorage + Memory Cache<br/>JWT · user · notes · GET responses"]
+        ASSETS["Local Static Assets<br/>Tailwind CSS · Lucide · Inter"]
+
+        UI --> JS
+        SPA --> JS
+        JS <--> LS
+        UI -.-> ASSETS
+        SPA -.-> ASSETS
     end
 
     subgraph Server["Backend (Express 5)"]
-        MW["Global Middleware<br/>cors · express.json · urlencoded"]
-        AUTH["Auth Middleware<br/>authenticate → authorize(roles)"]
+        direction TB
+        MW["Global Middleware<br/>cors · JSON · urlencoded<br/>cache invalidation"]
         ROUTES["Route Modules<br/>auth · users · categories · courses ·<br/>enrollments · learning · uploads · profile · dashboard"]
-        CTRL["Controllers<br/>Validation + Business Logic"]
+        AUTH["Auth Middleware<br/>authenticate → authorize(roles)"]
+        CACHE["GET Response Cache<br/>in-memory TTL · user + URL key"]
+        CTRL["Controllers<br/>validation + business logic"]
         STATIC["Static /uploads"]
+
+        MW --> ROUTES
+        ROUTES --> AUTH
+        AUTH --> CACHE
+        CACHE --> CTRL
     end
 
     subgraph Infra["Data & Media"]
+        direction TB
         PRISMA["Prisma Client"]
         DB[("PostgreSQL<br/>(Neon)")]
         DISK[("Local disk<br/>Backend/uploads")]
+        PRISMA --> DB
     end
 
-    CDN["CDNs<br/>Tailwind · Lucide · Google Fonts"]
     SWAGGER["Swagger UI<br/>/api-docs"]
 
-    UI --> JS
-    SPA --> JS
-    JS <--> LS
     JS -- "fetch JSON / FormData<br/>Authorization: Bearer JWT" --> MW
-    UI -.-> CDN
-    MW --> ROUTES
-    ROUTES --> AUTH --> CTRL
-    CTRL --> PRISMA --> DB
+    CACHE -. "HIT: skip database" .-> JS
+    CTRL --> PRISMA
     CTRL --> DISK
     MW --> STATIC --> DISK
     MW --> SWAGGER
+
+    classDef client fill:#ccfbf1,stroke:#0d9488,color:#134e4a,stroke-width:2px
+    classDef storage fill:#d1fae5,stroke:#059669,color:#064e3b,stroke-width:2px
+    classDef backend fill:#e0e7ff,stroke:#4f46e5,color:#312e81,stroke-width:2px
+    classDef cache fill:#cffafe,stroke:#0891b2,color:#164e63,stroke-width:2px
+    classDef prisma fill:#ede9fe,stroke:#7c3aed,color:#4c1d95,stroke-width:2px
+    classDef database fill:#f3e8ff,stroke:#9333ea,color:#581c87,stroke-width:2px
+    classDef disk fill:#ffe4e6,stroke:#e11d48,color:#881337,stroke-width:2px
+    classDef docs fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+
+    class UI,SPA,JS,ASSETS client
+    class LS storage
+    class MW,ROUTES,AUTH,CTRL,STATIC backend
+    class CACHE cache
+    class PRISMA prisma
+    class DB database
+    class DISK disk
+    class SWAGGER docs
+
+    style Client fill:#f0fdfa,stroke:#5eead4,color:#115e59
+    style Server fill:#eef2ff,stroke:#a5b4fc,color:#3730a3
+    style Infra fill:#faf5ff,stroke:#d8b4fe,color:#6b21a8
 ```
 
 ### Request Lifecycle
@@ -131,30 +236,62 @@ flowchart LR
 sequenceDiagram
     autonumber
     participant B as Browser (api.js)
-    participant E as Express App
+    participant E as Express + cacheResponse
     participant A as authenticate
     participant Z as authorize(role)
     participant C as Controller
     participant P as Prisma
     participant D as PostgreSQL
 
-    B->>E: HTTP request + Authorization: Bearer <JWT>
-    E->>A: Protected route
-    A->>A: Verify signature & expiry (JWT_SECRET)
-    A->>P: Load user by decoded.sub
-    P->>D: SELECT user
-    D-->>P: User row
-    A->>A: Reject if missing or !isActive
-    A->>Z: Attach req.user, next()
-    Z->>Z: Check req.user.role against allowed roles
-    Z->>C: next()
-    C->>C: Validate params/body
-    C->>P: Query / mutate
-    P->>D: SQL
-    D-->>P: Result
-    C-->>E: res.json({ success, message, data })
-    E-->>B: JSON response
-    Note over B,E: 401 → api.js clears token and redirects to login for protected pages
+    rect rgba(16, 185, 129, 0.16)
+        Note over B: Browser GET cache + in-flight dedupe
+        alt Fresh GET entry
+            B-->>B: Return cloned data (no network)
+        else Cache miss or mutation
+            B->>E: HTTP request + Authorization: Bearer JWT
+        end
+    end
+
+    rect rgba(79, 70, 229, 0.14)
+        Note over E,A: Protected route authentication
+        E->>A: authenticate
+        A->>A: Verify signature & expiry (JWT_SECRET)
+        alt User in auth cache (30s TTL)
+            A->>A: Reuse cached user
+        else Cache miss or in-flight lookup
+            A->>P: Load user by decoded.sub
+            P->>D: SELECT user
+            D-->>P: User row
+            P-->>A: User record
+            A->>A: Store user in auth cache
+        end
+        A->>A: Reject if missing or inactive
+        A->>Z: Attach req.user, next()
+    end
+
+    rect rgba(245, 158, 11, 0.18)
+        Note over Z,E: Role check + response cache
+        Z->>Z: Check req.user.role against allowed roles
+        Z->>E: next() → cacheResponse
+        alt GET cache hit (same user + URL)
+            E-->>B: Cached JSON (X-Cache: HIT)
+        else GET miss or mutation
+            E->>C: next()
+            C->>C: Validate params/body
+            C->>P: Query / mutate
+            P->>D: SQL
+            D-->>P: Result
+            P-->>C: Data
+            C-->>E: res.json({ success, message, data })
+            opt 2xx GET
+                E->>E: Cache response (20–60s)
+            end
+            E-->>B: JSON response
+        end
+    end
+
+    Note over E: Successful mutation clears response cache + auth user cache
+    Note over B,E: 401 → api.js clears session and redirects to login on protected pages
 ```
 
 ### Data Model (ER Diagram)
@@ -360,7 +497,7 @@ EduCore/
 - **npm**
 - A **PostgreSQL** database (e.g. free Neon / Supabase / local Postgres)
 - **Python 3** (or any static file server) for the frontend
-- Internet access for CDN assets (Tailwind, Lucide, Google Fonts) and hosted DB
+- Internet access for the hosted PostgreSQL database (frontend CSS, icons, and fonts are served locally)
 
 ### Environment Variables
 
@@ -431,7 +568,7 @@ If you are starting from an empty database without migration history, you can us
 
 ### Frontend Setup
 
-The frontend is static — no build step is required.
+The frontend is static — no runtime build step is required. The compiled Tailwind stylesheet is committed, so the app is ready to serve immediately.
 
 ```bash
 cd Frontend
@@ -439,6 +576,14 @@ python3 -m http.server 8080
 ```
 
 Open **http://localhost:8080/login.html** in a browser.
+
+If you add or change Tailwind utility classes in the HTML or JavaScript, rebuild the local stylesheet:
+
+```bash
+cd Frontend
+npm install
+npm run build:css
+```
 
 > **Important:** open the app over `http://`, not by double-clicking the HTML files. ES modules and CORS do not work from `file://`.
 
@@ -611,21 +756,45 @@ Files are validated by content (magic bytes), stored in `Backend/uploads/<type>/
 1. Student registers (`POST /auth/register`) → bcrypt hash (12 rounds) + `StudentProfile` created.
 2. Login (`POST /auth/login`) → checks password + `isActive`, signs JWT `{ sub: userId, role }` (expires in `1d`). Deactivated accounts receive `403`.
 3. Frontend stores token + user in `localStorage`, attaches `Authorization: Bearer` on every request via `api.js`.
-4. On any protected route, `authenticate` verifies the JWT, reloads the user from the DB (rejecting missing/deactivated accounts), and attaches `req.user`.
+4. On any protected route, `authenticate` verifies the JWT, then loads the user through a 30-second in-memory cache (with in-flight lookup deduplication) that is cleared after every successful mutation. Missing or deactivated accounts are rejected, and active users are attached as `req.user`.
 5. `authorize(...roles)` enforces role access per route. A missing/invalid/expired token returns `401`; on protected pages `api.js` clears the stored session and returns to `../login.html`.
 
 ### 2. Course Publication (Revision Workflow)
 ```mermaid
 stateDiagram-v2
-    [*] --> DRAFT: Instructor creates course
-    DRAFT --> DRAFT: Edit metadata / build curriculum
-    DRAFT --> DRAFT: Create revision (status DRAFT)
-    DRAFT --> DRAFT: Update snapshot / submit (status PENDING)
-    DRAFT --> DRAFT: Admin rejects (status REJECTED + comment)
-    DRAFT --> DRAFT: Admin approves (status APPROVED; snapshot applied)
-    DRAFT --> PUBLISHED: Admin publishes (latest submitted revision must be APPROVED)
-    PUBLISHED --> PUBLISHED: New revision approved (snapshot applied)
+    state "Course: DRAFT" as CourseDraft
+    state "Revision: DRAFT" as RevDraft
+    state "Revision: PENDING" as RevPending
+    state "Revision: APPROVED" as RevApproved
+    state "Revision: REJECTED" as RevRejected
+    state "Course: PUBLISHED" as Published
+
+    [*] --> CourseDraft: Instructor creates course
+    CourseDraft --> CourseDraft: Edit metadata / build curriculum
+    CourseDraft --> RevDraft: Create revision
+    RevDraft --> RevDraft: Update snapshot
+    RevDraft --> RevPending: Submit for review
+    RevPending --> RevApproved: Admin approves (snapshot applied)
+    RevPending --> RevRejected: Admin rejects with comment
+    RevRejected --> RevDraft: Create replacement revision
+    RevApproved --> RevDraft: Create replacement revision
+    Published --> RevDraft: Create revision for live update
+    CourseDraft --> Published: Admin publishes (latest revision APPROVED)
+    Published --> Published: Revision approved (snapshot applied live)
+
+    classDef draft fill:#e0e7ff,stroke:#4f46e5,color:#312e81,stroke-width:2px
+    classDef pending fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef approved fill:#d1fae5,stroke:#059669,color:#064e3b,stroke-width:2px
+    classDef rejected fill:#ffe4e6,stroke:#e11d48,color:#881337,stroke-width:2px
+
+    class CourseDraft,RevDraft draft
+    class RevPending pending
+    class RevApproved,Published approved
+    class RevRejected rejected
 ```
+
+Course status (`DRAFT` / `PUBLISHED`) and revision status (`DRAFT` / `PENDING` / `APPROVED` / `REJECTED`) are separate fields; the diagram overlays the revision lifecycle on the course lifecycle. Revisions approved while the course is already `PUBLISHED` apply their snapshot live, so the course stays `PUBLISHED`.
+
 - Each course can have at most one editable (`DRAFT`) or awaiting-review (`PENDING`) revision at a time; creating another returns `409`.
 - Draft courses can be edited directly with `PATCH /courses/:id`; published (and archived) courses must be changed through revisions and admin re-approval.
 - Approving a revision validates its snapshot and applies it to the live course/curriculum in a transaction (`title`, `description`, category, difficulty, thumbnail, modules, lessons, materials). Rejecting records `reviewComment` without changing the course.
@@ -662,14 +831,14 @@ stateDiagram-v2
   - Active keys: `elearning_token`, `elearning_user`, `elearning_notes_<lessonId>`.
   - Reserve keys defined in config: `elearning_active_tab`, `elearning_active_course_id`, `elearning_active_lesson_id`.
 - **Auth** (`js/auth.js`): token/user helpers plus `requireAuth(role, loginPath)` route guard — redirects unauthenticated users to login (saving the intended URL in `sessionStorage.redirect_after_login`, consumed by `login.js`) and wrong-role users to their own portal.
-- **API client** (`js/api.js`): `ApiService.request()` wraps `fetch`, injects `Content-Type: application/json` (skipped for `FormData`), adds the Bearer token, normalizes errors (`err.status`, `err.data`), and on `401` clears the session and redirects to `../login.html` from protected pages. Domain groups: `api.auth`, `api.categories`, `api.courses`, `api.enrollments`, `api.learning`, `api.dashboard`, `api.admin`, `api.instructor`, `api.profile`, `api.uploads`.
+- **API client** (`js/api.js`): `ApiService.request()` wraps `fetch`, injects `Content-Type: application/json` (skipped for `FormData`), adds the Bearer token, normalizes errors (`err.status`, `err.data`), and on `401` clears the session and redirects to `../login.html` from protected pages. GET responses are cached in browser memory per token/endpoint (`cacheTtl`) with in-flight deduplication; caches clear after successful mutations or authentication changes. Domain groups: `api.auth`, `api.categories`, `api.courses`, `api.enrollments`, `api.learning`, `api.dashboard`, `api.admin`, `api.instructor`, `api.profile`, `api.uploads`.
 - **Pages:**
   - `login.html` + `js/login.js` — redirects already-authenticated users to their role portal.
   - `register.html` + `js/register.js` — auto-logs in after registration.
   - `student/index.html` + `js/student.js` — tabbed SPA: Enrolled Courses, All Courses, Learning Progress, Profile, plus a Learning Player view with Overview/Materials/Notes sub-tabs and a PDF reader modal. Notes are stored per lesson in `localStorage`.
   - `instructor/dashboard.html` — tabs: Studio Overview, My Courses & Curriculum, Enrolled Learners, Profile & Credentials.
   - `admin/dashboard.html` — tabs: Dashboard Overview, Course Revisions, User Management, Categories, Platform Enrollments.
-- **No bundler:** pages are plain HTML with `<script type="module">`; Tailwind and Lucide are loaded from CDNs and Inter from Google Fonts.
+- **No runtime bundler:** pages are plain HTML with `<script type="module">`; Tailwind is served as prebuilt `css/tailwind.css`, Lucide from `vendor/lucide.min.js`, and Inter from self-hosted files in `vendor/fonts/` via `css/fonts.css`.
 
 ---
 
@@ -678,7 +847,7 @@ stateDiagram-v2
 ### Implemented Controls
 
 - Passwords are hashed with bcrypt (12 rounds) and never returned by the API.
-- JWTs expire after `1d`; on every protected request the user is reloaded from the database so deactivated, deleted, or role-changed accounts are handled immediately.
+- JWTs expire after `1d`; protected requests reload the user through a 30-second in-memory cache (cleared after every successful mutation) so deactivated, deleted, or role-changed accounts are handled immediately.
 - Role-based authorization (`ADMIN`, `INSTRUCTOR`, `STUDENT`) is enforced on every sensitive route.
 - Instructors can only access and modify resources they own (courses, revisions, curriculum, lesson content).
 - Lesson videos and PDF materials are only returned by `GET /lessons/:id` to an actively enrolled student (or the owning instructor / an admin); public course endpoints omit protected URLs. Uploaded files are served as static assets from `/uploads/...` with UUID filenames rather than signed, expiring URLs.
