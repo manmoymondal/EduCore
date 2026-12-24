@@ -1066,6 +1066,32 @@ export const reviewCourseRevision = async (req, res) => {
             );
         }
 
+        // A newer revision may have been approved after this one was created.
+        // Approving this stale snapshot would overwrite the newer curriculum.
+        if (status === "APPROVED") {
+            const newerApprovedRevision = await prisma.courseRevision.findFirst({
+                where: {
+                    courseId: revision.courseId,
+                    status: "APPROVED",
+                    createdAt: {
+                        gt: revision.createdAt
+                    }
+                },
+                select: {
+                    id: true,
+                    createdAt: true
+                }
+            });
+
+            if (newerApprovedRevision) {
+                return sendError(
+                    res,
+                    409,
+                    "A newer revision has already been approved for this course. Create a new draft from the current curriculum instead."
+                );
+            }
+        }
+
         let updatedRevision;
 
         if (status === "REJECTED") {

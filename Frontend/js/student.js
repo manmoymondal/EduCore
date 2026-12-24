@@ -23,16 +23,37 @@ if (!auth.requireAuth('STUDENT', '../login.html')) {
   // Redirect initiated in requireAuth
 }
 
-// Public HTML5 sample video streams for fallback / demo lessons
+// Bundled local sample video for fallback / demo lessons. It is served from
+// the same origin as the app so playback never depends on third-party hosts.
+const SAMPLE_VIDEO_URL = '/assets/videos/sample-lesson.mp4';
 const SAMPLE_VIDEOS = {
-  bunny: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-  elephants: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
-  blazes: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-  escapes: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
-  fun: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
-  steel: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
-  subaru: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4'
+  bunny: SAMPLE_VIDEO_URL,
+  elephants: SAMPLE_VIDEO_URL,
+  blazes: SAMPLE_VIDEO_URL,
+  escapes: SAMPLE_VIDEO_URL,
+  fun: SAMPLE_VIDEO_URL,
+  steel: SAMPLE_VIDEO_URL,
+  subaru: SAMPLE_VIDEO_URL
 };
+
+// Uploaded files are always served from the backend's /uploads path. Normalize
+// stored URLs to the current origin so uploaded videos keep playing even if
+// they were uploaded through a different hostname or tunnel URL.
+function resolveMediaUrl(rawUrl) {
+  if (!rawUrl) return '';
+  if (rawUrl.startsWith('/')) {
+    return `${CONFIG.UPLOADS_BASE_URL}${rawUrl}`;
+  }
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.pathname.startsWith('/uploads/')) {
+      return `${CONFIG.UPLOADS_BASE_URL}${parsed.pathname}${parsed.search}`;
+    }
+  } catch {
+    // Not an absolute URL; fall through and return it unchanged.
+  }
+  return rawUrl;
+}
 
 // Initial state
 const state = {
@@ -647,6 +668,8 @@ function handleLogout() {
 // TAB SWITCHING & WORKSPACE RENDERING
 // =============================================================================
 export function switchTab(tabName) {
+  state.navInteracted = true;
+
   // Pause video if leaving the dedicated learning view
   if (state.activeTab === 'learning' && tabName !== 'learning') {
     const vid = document.getElementById('course-video-player');
@@ -1986,6 +2009,10 @@ export async function openCourseLearningPage(courseId, lessonId = null) {
   let course = state.courses.find(c => c.id === courseId);
   if (!course) return;
 
+  // Mark navigation as user-driven so the tail end of initial page loading
+  // cannot overwrite the learning view with the default dashboard tab.
+  state.navInteracted = true;
+
   // Load curriculum + protected media + progress for the whole course in one
   // request instead of making a lesson detail and progress request per lesson.
   if (!courseId.startsWith('mock-') && (!course.lessons || course.lessons.length === 0)) {
@@ -2002,7 +2029,7 @@ export async function openCourseLearningPage(courseId, lessonId = null) {
             const video = les.video || null;
             const rawVideoUrl = video?.url || '';
             const resolvedVideoUrl = rawVideoUrl
-              ? (rawVideoUrl.startsWith('http') ? rawVideoUrl : `${CONFIG.UPLOADS_BASE_URL}${rawVideoUrl}`)
+              ? resolveMediaUrl(rawVideoUrl)
               : SAMPLE_VIDEOS.blazes;
 
             mappedLessons.push({
@@ -2024,7 +2051,7 @@ export async function openCourseLearningPage(courseId, lessonId = null) {
                 title: mat.title || `${les.title} Lecture Notes.pdf`,
                 size: mat.fileSize ? formatBytes(mat.fileSize) : '1.5 MB',
                 pages: 12,
-                fileUrl: mat.fileUrl ? (mat.fileUrl.startsWith('http') ? mat.fileUrl : `${CONFIG.UPLOADS_BASE_URL}${mat.fileUrl}`) : null,
+                fileUrl: mat.fileUrl ? resolveMediaUrl(mat.fileUrl) : null,
                 highlights: [
                   'Essential architectural patterns and key formulas.',
                   'Recommended practice questions and exam highlights.'
