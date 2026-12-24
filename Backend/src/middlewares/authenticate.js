@@ -1,4 +1,3 @@
-
 import jwt from "jsonwebtoken";
 import { prisma } from "../config/db.js";
 import { authUserCache } from "../utils/cache.js";
