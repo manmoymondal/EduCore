@@ -55,6 +55,32 @@ function resolveMediaUrl(rawUrl) {
   return rawUrl;
 }
 
+// YouTube refuses embedded playback when the parent page is hosted on a
+// loopback IP such as 127.0.0.1. Route those embeds through a same-server
+// localhost wrapper page so the YouTube iframe sees a valid localhost referrer.
+function getYouTubeEmbedUrl(videoId) {
+  const hostname = window.location.hostname;
+  const isLoopbackIp = /^(127(?:\.\d{1,3}){3}|\[::1\]|::1)$/.test(hostname);
+
+  if (isLoopbackIp) {
+    const backendUrl = new URL(CONFIG.UPLOADS_BASE_URL, window.location.origin);
+    const wrapperUrl = new URL('/youtube-embed.html', backendUrl);
+    if (/^(127(?:\.\d{1,3}){3}|\[::1\]|::1)$/.test(wrapperUrl.hostname)) {
+      wrapperUrl.hostname = 'localhost';
+    }
+    wrapperUrl.searchParams.set('v', videoId);
+    return wrapperUrl.toString();
+  }
+
+  const embedParams = new URLSearchParams({
+    autoplay: '0',
+    enablejsapi: '1',
+    rel: '0',
+    origin: window.location.origin
+  });
+  return `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${embedParams.toString()}`;
+}
+
 // Initial state
 const state = {
   activeTab: 'enrolled', // 'enrolled' | 'all-courses' | 'progress' | 'profile' | 'learning'
@@ -1272,6 +1298,7 @@ function renderLearningPlayerView() {
   const parsedYoutubeId = parseYouTubeId(lesson.videoUrl);
   const isYoutube = lesson.videoType === 'YOUTUBE' || !!parsedYoutubeId;
   const youtubeId = parsedYoutubeId || (lesson.videoType === 'YOUTUBE' ? (lesson.videoUrl || '') : '');
+  const youtubeEmbedUrl = isYoutube ? getYouTubeEmbedUrl(youtubeId) : '';
   const videoSrc = lesson.videoUrl || SAMPLE_VIDEOS.blazes;
 
   return `
@@ -1331,7 +1358,7 @@ function renderLearningPlayerView() {
               ${
                 isYoutube
                   ? `<iframe
-                      src="https://www.youtube.com/embed/${youtubeId}?autoplay=0&enablejsapi=1&rel=0"
+                      src="${youtubeEmbedUrl}"
                       class="w-full h-full border-0"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowfullscreen
