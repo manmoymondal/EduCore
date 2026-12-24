@@ -10,6 +10,7 @@ import {
 
 import { authenticate } from "../middlewares/authenticate.js";
 import { authorize } from "../middlewares/authorize.js";
+import { cacheResponse } from "../middlewares/cacheResponse.js";
 
 const router = express.Router();
 
@@ -17,13 +18,13 @@ const router = express.Router();
 router.use(authenticate, authorize("ADMIN"));
 
 // Get all users
-router.get("/", getAllUsers);
+router.get("/", cacheResponse(20_000), getAllUsers);
 
 // Create instructor
 router.post("/instructors", createInstructor);
 
 // Get user by ID
-router.get("/:userId", getUserById);
+router.get("/:userId", cacheResponse(20_000), getUserById);
 
 // Update user details
 router.patch("/:userId", updateUser);

@@ -8,6 +8,7 @@ import {
 } from "../controllers/auth.controller.js";
 
 import { authenticate } from "../middlewares/authenticate.js";
+import { cacheResponse } from "../middlewares/cacheResponse.js";
 
 const router = express.Router();
 
@@ -19,6 +20,7 @@ router.post("/login", loginStudent);
 router.get(
     "/me",
     authenticate,
+    cacheResponse(30_000),
     getCurrentUser
 );
 

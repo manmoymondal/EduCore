@@ -1,3 +1,4 @@
+
 import express from "express";
 
 import {
@@ -26,6 +27,7 @@ import {
 
 import { authenticate } from "../middlewares/authenticate.js";
 import { authorize } from "../middlewares/authorize.js";
+import { cacheResponse } from "../middlewares/cacheResponse.js";
 
 const router = express.Router();
 
@@ -33,13 +35,15 @@ const router = express.Router();
 // PUBLIC COURSE ROUTES
 // ==========================================
 
-router.get("/courses", getAllPublishedCourses);
+router.get("/courses", cacheResponse(60_000), getAllPublishedCourses);
 router.get(
     "/courses/:courseId/modules",
+    cacheResponse(60_000),
     getCourseCurriculum
 );
 router.get(
     "/courses/:courseId",
+    cacheResponse(60_000),
     getPublishedCourseById
 );
 
@@ -51,6 +55,7 @@ router.get(
     "/instructor/courses",
     authenticate,
     authorize("INSTRUCTOR"),
+    cacheResponse(30_000),
     getMyCourses
 );
 
@@ -58,6 +63,7 @@ router.get(
     "/instructor/courses/:courseId",
     authenticate,
     authorize("INSTRUCTOR"),
+    cacheResponse(30_000),
     getMyCourseDetails
 );
 
@@ -69,6 +75,7 @@ router.get(
     "/admin/courses",
     authenticate,
     authorize("ADMIN"),
+    cacheResponse(30_000),
     getAllCoursesForAdmin
 );
 
@@ -108,6 +115,7 @@ router.get(
     "/courses/:courseId/students",
     authenticate,
     authorize("INSTRUCTOR", "ADMIN"),
+    cacheResponse(30_000),
     getCourseStudents
 );
 
@@ -128,6 +136,7 @@ router.get(
     "/courses/:courseId/revisions",
     authenticate,
     authorize("INSTRUCTOR", "ADMIN"),
+    cacheResponse(30_000),
     getCourseRevisions
 );
 
@@ -136,6 +145,7 @@ router.get(
     "/courses/:courseId/revisions/:revisionId",
     authenticate,
     authorize("INSTRUCTOR", "ADMIN"),
+    cacheResponse(30_000),
     getCourseRevisionById
 );
 
@@ -160,6 +170,7 @@ router.get(
     "/admin/revisions",
     authenticate,
     authorize("ADMIN"),
+    cacheResponse(20_000),
     getRevisionsForAdmin
 );
 

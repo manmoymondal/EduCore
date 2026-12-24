@@ -1,3 +1,4 @@
+
 import express from "express";
 
 import {
@@ -10,12 +11,13 @@ import {
 
 import { authenticate } from "../middlewares/authenticate.js";
 import { authorize } from "../middlewares/authorize.js";
+import { cacheResponse } from "../middlewares/cacheResponse.js";
 
 const router = express.Router();
 
 // Public routes
-router.get("/", getAllCategories);
-router.get("/:categoryId", getCategoryById);
+router.get("/", cacheResponse(60_000), getAllCategories);
+router.get("/:categoryId", cacheResponse(60_000), getCategoryById);
 
 // Admin-only routes
 router.post(
